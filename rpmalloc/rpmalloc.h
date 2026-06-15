@@ -56,7 +56,7 @@ extern "C" {
 
 //! Define RPMALLOC_FIRST_CLASS_HEAPS to non-zero to enable heap based API (rpmalloc_heap_* functions).
 #ifndef RPMALLOC_FIRST_CLASS_HEAPS
-#define RPMALLOC_FIRST_CLASS_HEAPS 0
+#define RPMALLOC_FIRST_CLASS_HEAPS 1
 #endif
 
 //! Define RPMALLOC_HEAP_STATISTICS to non-zero to enable first class heap statistics gathering.
@@ -324,20 +324,17 @@ rpmalloc_usable_size(void* ptr);
 RPMALLOC_EXPORT void
 rpmalloc_linker_reference(void);
 
-#if RPMALLOC_FIRST_CLASS_HEAPS
-
 //! Heap type
 typedef struct heap_t rpmalloc_heap_t;
 
-//! Acquire a new heap. Will reuse existing released heaps or allocate memory for a new heap
-//  if none available. Heap API is implemented with the strict assumption that only one single
+//! Acquire a new heap. Allocates memory for a new heap using the given memory interface and config.
+//  If memory_interface is null, uses the default OS memory interface. If config is null, uses defaults.
+//  Heap API is implemented with the strict assumption that only one single
 //  thread will call heap functions for a given heap at any given time, no functions are thread safe.
 RPMALLOC_EXPORT rpmalloc_heap_t*
-rpmalloc_heap_acquire(void);
+rpmalloc_heap_acquire(rpmalloc_interface_t* memory_interface, rpmalloc_config_t* config);
 
-//! Release a heap (does NOT free the memory allocated by the heap, use rpmalloc_heap_free_all before destroying the
-//! heap).
-//  Releasing a heap will enable it to be reused by other threads. Safe to pass a null pointer.
+//! Destroys a heap, freeing all memory allocated by it. Safe to pass null pointer.
 RPMALLOC_EXPORT void
 rpmalloc_heap_release(rpmalloc_heap_t* heap);
 
@@ -407,17 +404,9 @@ struct rpmalloc_heap_statistics_t {
 RPMALLOC_EXPORT struct rpmalloc_heap_statistics_t
 rpmalloc_heap_statistics(rpmalloc_heap_t* heap);
 
-//! Set the given heap as the current heap for the calling thread. A heap MUST only be current heap
-//  for a single thread, a heap can never be shared between multiple threads. The previous
-//  current heap for the calling thread is released to be reused by other threads.
-RPMALLOC_EXPORT void
-rpmalloc_heap_thread_set_current(rpmalloc_heap_t* heap);
-
 //! Returns which heap the given pointer is allocated on
 RPMALLOC_EXPORT rpmalloc_heap_t*
 rpmalloc_get_heap_for_ptr(void* ptr);
-
-#endif
 
 #ifdef __cplusplus
 }
