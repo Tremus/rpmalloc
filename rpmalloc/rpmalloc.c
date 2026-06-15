@@ -16,10 +16,10 @@
 #include <errno.h>
 #include <string.h>
 
+#include <stdatomic.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdint.h>
-#include <stdatomic.h>
 
 #if !defined(__has_builtin)
 #define __has_builtin(b) 0
@@ -50,10 +50,10 @@
 
 #if defined(_WIN32) || defined(__WIN32__) || defined(_WIN64)
 #define PLATFORM_WINDOWS 1
-#define PLATFORM_POSIX 0
+#define PLATFORM_POSIX   0
 #else
 #define PLATFORM_WINDOWS 0
-#define PLATFORM_POSIX 1
+#define PLATFORM_POSIX   1
 #endif
 
 #if defined(_MSC_VER)
@@ -67,16 +67,19 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+
 #include <fibersapi.h>
+
 //! VirtualAlloc2 (Windows 10+), resolved dynamically; null on older systems
 typedef PVOID(WINAPI* virtualalloc2_fn)(HANDLE, PVOID, SIZE_T, ULONG, ULONG, MEM_EXTENDED_PARAMETER*, ULONG);
 static virtualalloc2_fn os_virtualalloc2;
 #endif
 #if PLATFORM_POSIX
-#include <sys/mman.h>
-#include <sched.h>
-#include <unistd.h>
 #include <pthread.h>
+#include <sched.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
 #ifdef __FreeBSD__
 #include <sys/sysctl.h>
 #define MAP_HUGETLB MAP_ALIGNED_SUPER
@@ -87,8 +90,7 @@ static virtualalloc2_fn os_virtualalloc2;
 #define PROT_MAX(f) 0
 #endif
 #ifdef __sun
-extern int
-madvise(caddr_t, size_t, int);
+extern int madvise(caddr_t, size_t, int);
 #endif
 #ifndef MAP_UNINITIALIZED
 #define MAP_UNINITIALIZED 0
@@ -98,7 +100,7 @@ madvise(caddr_t, size_t, int);
 #if defined(__linux__) || defined(__ANDROID__)
 #include <sys/prctl.h>
 #if !defined(PR_SET_VMA)
-#define PR_SET_VMA 0x53564d41
+#define PR_SET_VMA           0x53564d41
 #define PR_SET_VMA_ANON_NAME 0
 #endif
 #endif
@@ -123,7 +125,7 @@ madvise(caddr_t, size_t, int);
 #define ARCH_32BIT 1
 #endif
 
-#define pointer_offset(ptr, ofs) (void*)((char*)(ptr) + (ptrdiff_t)(ofs))
+#define pointer_offset(ptr, ofs)    (void*)((char*)(ptr) + (ptrdiff_t)(ofs))
 #define pointer_diff(first, second) (ptrdiff_t)((const char*)(first) - (const char*)(second))
 
 ////////////
@@ -168,38 +170,38 @@ madvise(caddr_t, size_t, int);
 
 #define SMALL_GRANULARITY 16
 
-#define SMALL_BLOCK_SIZE_LIMIT (4 * 1024)
+#define SMALL_BLOCK_SIZE_LIMIT        (4 * 1024)
 #define MEDIUM_SMALL_BLOCK_SIZE_LIMIT (32 * 1024)
 #define MEDIUM_LARGE_BLOCK_SIZE_LIMIT (256 * 1024)
-#define LARGE_BLOCK_SIZE_LIMIT (2 * 1024 * 1024)
+#define LARGE_BLOCK_SIZE_LIMIT        (2 * 1024 * 1024)
 
-#define SMALL_SIZE_CLASS_COUNT 73
+#define SMALL_SIZE_CLASS_COUNT        73
 #define MEDIUM_SMALL_SIZE_CLASS_COUNT 12
 #define MEDIUM_LARGE_SIZE_CLASS_COUNT 12
-#define LARGE_SIZE_CLASS_COUNT 12
-#define SIZE_CLASS_COUNT \
-	(SMALL_SIZE_CLASS_COUNT + MEDIUM_SMALL_SIZE_CLASS_COUNT + MEDIUM_LARGE_SIZE_CLASS_COUNT + LARGE_SIZE_CLASS_COUNT)
+#define LARGE_SIZE_CLASS_COUNT        12
+#define SIZE_CLASS_COUNT                                                                                               \
+    (SMALL_SIZE_CLASS_COUNT + MEDIUM_SMALL_SIZE_CLASS_COUNT + MEDIUM_LARGE_SIZE_CLASS_COUNT + LARGE_SIZE_CLASS_COUNT)
 
-#define SMALL_PAGE_SIZE_SHIFT 16
-#define SMALL_PAGE_SIZE (1 << SMALL_PAGE_SIZE_SHIFT)
-#define SMALL_PAGE_MASK (~((uintptr_t)SMALL_PAGE_SIZE - 1))
+#define SMALL_PAGE_SIZE_SHIFT        16
+#define SMALL_PAGE_SIZE              (1 << SMALL_PAGE_SIZE_SHIFT)
+#define SMALL_PAGE_MASK              (~((uintptr_t)SMALL_PAGE_SIZE - 1))
 #define MEDIUM_SMALL_PAGE_SIZE_SHIFT 20
-#define MEDIUM_SMALL_PAGE_SIZE (1 << MEDIUM_SMALL_PAGE_SIZE_SHIFT)
-#define MEDIUM_SMALL_PAGE_MASK (~((uintptr_t)MEDIUM_SMALL_PAGE_SIZE - 1))
+#define MEDIUM_SMALL_PAGE_SIZE       (1 << MEDIUM_SMALL_PAGE_SIZE_SHIFT)
+#define MEDIUM_SMALL_PAGE_MASK       (~((uintptr_t)MEDIUM_SMALL_PAGE_SIZE - 1))
 #define MEDIUM_LARGE_PAGE_SIZE_SHIFT 22
-#define MEDIUM_LARGE_PAGE_SIZE (1 << MEDIUM_LARGE_PAGE_SIZE_SHIFT)
-#define MEDIUM_LARGE_PAGE_MASK (~((uintptr_t)MEDIUM_LARGE_PAGE_SIZE - 1))
-#define LARGE_PAGE_SIZE_SHIFT 24
-#define LARGE_PAGE_SIZE (1 << LARGE_PAGE_SIZE_SHIFT)
-#define LARGE_PAGE_MASK (~((uintptr_t)LARGE_PAGE_SIZE - 1))
+#define MEDIUM_LARGE_PAGE_SIZE       (1 << MEDIUM_LARGE_PAGE_SIZE_SHIFT)
+#define MEDIUM_LARGE_PAGE_MASK       (~((uintptr_t)MEDIUM_LARGE_PAGE_SIZE - 1))
+#define LARGE_PAGE_SIZE_SHIFT        24
+#define LARGE_PAGE_SIZE              (1 << LARGE_PAGE_SIZE_SHIFT)
+#define LARGE_PAGE_MASK              (~((uintptr_t)LARGE_PAGE_SIZE - 1))
 
 #define SPAN_SIZE (256 * 1024 * 1024)
 #define SPAN_MASK (~((uintptr_t)(SPAN_SIZE - 1)))
 
 #if ENABLE_VALIDATE_ARGS
 //! Maximum allocation size to avoid integer overflow
-#undef  MAX_ALLOC_SIZE
-#define MAX_ALLOC_SIZE (((size_t)-1) - SPAN_SIZE)
+#undef MAX_ALLOC_SIZE
+#define MAX_ALLOC_SIZE (((size_t) - 1) - SPAN_SIZE)
 #endif
 
 ////////////
@@ -215,17 +217,22 @@ madvise(caddr_t, size_t, int);
 #endif
 #include <assert.h>
 #define RPMALLOC_TOSTRING_M(x) #x
-#define RPMALLOC_TOSTRING(x) RPMALLOC_TOSTRING_M(x)
-#define rpmalloc_assert(truth, message) \
-	do {                                \
-		if (!(truth)) {                 \
-			assert((truth) && message); \
-		}                               \
-	} while (0)
+#define RPMALLOC_TOSTRING(x)   RPMALLOC_TOSTRING_M(x)
+#define rpmalloc_assert(truth, message)                                                                                \
+    do                                                                                                                 \
+    {                                                                                                                  \
+        if (!(truth))                                                                                                  \
+        {                                                                                                              \
+            assert((truth) && message);                                                                                \
+        }                                                                                                              \
+    }                                                                                                                  \
+    while (0)
 #else
-#define rpmalloc_assert(truth, message) \
-	do {                                \
-	} while (0)
+#define rpmalloc_assert(truth, message)                                                                                \
+    do                                                                                                                 \
+    {                                                                                                                  \
+    }                                                                                                                  \
+    while (0)
 #endif
 
 #if defined(_MSC_VER)
@@ -233,11 +240,13 @@ madvise(caddr_t, size_t, int);
 #elif defined(__clang__) && __has_builtin(__builtin_assume)
 #define rpmalloc_assume(cond) __builtin_assume(cond)
 #elif defined(__GNUC__)
-#define rpmalloc_assume(cond)           \
-	do {                                \
-		if (!__builtin_expect(cond, 0)) \
-			__builtin_unreachable();    \
-	} while (0)
+#define rpmalloc_assume(cond)                                                                                          \
+    do                                                                                                                 \
+    {                                                                                                                  \
+        if (!__builtin_expect(cond, 0))                                                                                \
+            __builtin_unreachable();                                                                                   \
+    }                                                                                                                  \
+    while (0)
 #else
 #define rpmalloc_assume(cond) 0
 #endif
@@ -250,16 +259,17 @@ madvise(caddr_t, size_t, int);
 
 #if ENABLE_STATISTICS
 
-typedef struct rpmalloc_statistics_t {
-	atomic_size_t page_mapped;
-	atomic_size_t page_mapped_peak;
-	atomic_size_t page_commit;
-	atomic_size_t page_decommit;
-	atomic_size_t page_active;
-	atomic_size_t page_active_peak;
-	atomic_size_t huge_alloc;
-	atomic_size_t huge_alloc_peak;
-	atomic_size_t heap_count;
+typedef struct rpmalloc_statistics_t
+{
+    atomic_size_t page_mapped;
+    atomic_size_t page_mapped_peak;
+    atomic_size_t page_commit;
+    atomic_size_t page_decommit;
+    atomic_size_t page_active;
+    atomic_size_t page_active_peak;
+    atomic_size_t huge_alloc;
+    atomic_size_t huge_alloc_peak;
+    atomic_size_t heap_count;
 } rpmalloc_statistics_t;
 
 static rpmalloc_statistics_t global_statistics;
@@ -267,14 +277,15 @@ static rpmalloc_statistics_t global_statistics;
 //! Subtract from a statistics counter, clamping at zero. Counters are in units of the
 //! configured page size and heaps with committed pages are retained across finalize and
 //! initialize cycles where the page size can change, so strict accounting is not possible.
-static void
-statistics_sub_saturating(atomic_size_t* counter, size_t value) {
-	size_t current = atomic_load_explicit(counter, memory_order_relaxed);
-	size_t next;
-	do {
-		next = (current > value) ? (current - value) : 0;
-	} while (
-	    !atomic_compare_exchange_weak_explicit(counter, &current, next, memory_order_relaxed, memory_order_relaxed));
+static void statistics_sub_saturating(atomic_size_t* counter, size_t value)
+{
+    size_t current = atomic_load_explicit(counter, memory_order_relaxed);
+    size_t next;
+    do
+    {
+        next = (current > value) ? (current - value) : 0;
+    }
+    while (!atomic_compare_exchange_weak_explicit(counter, &current, next, memory_order_relaxed, memory_order_relaxed));
 }
 
 #else
@@ -287,54 +298,54 @@ statistics_sub_saturating(atomic_size_t* counter, size_t value) {
 ///
 //////
 
-static inline size_t
-rpmalloc_clz(uintptr_t x) {
+static inline size_t rpmalloc_clz(uintptr_t x)
+{
 #if ARCH_64BIT
 #if defined(_MSC_VER) && !defined(__clang__)
-	return (size_t)__lzcnt64(x);
+    return (size_t)__lzcnt64(x);
 #else
-	return (size_t)__builtin_clzll(x);
+    return (size_t)__builtin_clzll(x);
 #endif
 #else
 #if defined(_MSC_VER) && !defined(__clang__)
-	return (size_t)__lzcnt32(x);
+    return (size_t)__lzcnt32(x);
 #else
-	return (size_t)__builtin_clzl(x);
+    return (size_t)__builtin_clzl(x);
 #endif
 #endif
 }
 
-static inline void
-wait_spin(void) {
+static inline void wait_spin(void)
+{
 #if defined(_MSC_VER)
 #if defined(_M_ARM64)
-	__yield();
+    __yield();
 #else
-	_mm_pause();
+    _mm_pause();
 #endif
 #elif (defined(__x86_64__) || defined(__i386__)) && !defined(_M_ARM64EC)
-	__asm__ volatile("pause" ::: "memory");
+    __asm__ volatile("pause" ::: "memory");
 #elif defined(__aarch64__) || (defined(__arm__) && __ARM_ARCH >= 7) || defined(_M_ARM64EC)
-	__asm__ volatile("yield" ::: "memory");
+    __asm__ volatile("yield" ::: "memory");
 #elif defined(__powerpc__) || defined(__powerpc64__)
-	// No idea if ever been compiled in such archs but ... as precaution
-	__asm__ volatile("or 27,27,27");
+    // No idea if ever been compiled in such archs but ... as precaution
+    __asm__ volatile("or 27,27,27");
 #elif defined(__sparc__)
-	__asm__ volatile("rd %ccr, %g0 \n\trd %ccr, %g0 \n\trd %ccr, %g0");
+    __asm__ volatile("rd %ccr, %g0 \n\trd %ccr, %g0 \n\trd %ccr, %g0");
 #else
-	struct timespec ts = {0};
-	nanosleep(&ts, 0);
+    struct timespec ts = {0};
+    nanosleep(&ts, 0);
 #endif
 }
 
 #if defined(__GNUC__) || defined(__clang__)
 
-#define EXPECTED(x) __builtin_expect((x), 1)
+#define EXPECTED(x)   __builtin_expect((x), 1)
 #define UNEXPECTED(x) __builtin_expect((x), 0)
 
 #else
 
-#define EXPECTED(x) x
+#define EXPECTED(x)   x
 #define UNEXPECTED(x) x
 
 #endif
@@ -344,21 +355,25 @@ wait_spin(void) {
 #if __has_builtin(__builtin_memcpy_inline)
 #define memcpy_const(x, y, s) __builtin_memcpy_inline(x, y, s)
 #else
-#define memcpy_const(x, y, s)                                                                                   \
-	do {                                                                                                        \
-		_Static_assert(__builtin_choose_expr(__builtin_constant_p(s), 1, 0), "len must be a constant integer"); \
-		memcpy(x, y, s);                                                                                        \
-	} while (0)
+#define memcpy_const(x, y, s)                                                                                          \
+    do                                                                                                                 \
+    {                                                                                                                  \
+        _Static_assert(__builtin_choose_expr(__builtin_constant_p(s), 1, 0), "len must be a constant integer");        \
+        memcpy(x, y, s);                                                                                               \
+    }                                                                                                                  \
+    while (0)
 #endif
 
 #if __has_builtin(__builtin_memset_inline)
 #define memset_const(x, y, s) __builtin_memset_inline(x, y, s)
 #else
-#define memset_const(x, y, s)                                                                                   \
-	do {                                                                                                        \
-		_Static_assert(__builtin_choose_expr(__builtin_constant_p(s), 1, 0), "len must be a constant integer"); \
-		memset(x, y, s);                                                                                        \
-	} while (0)
+#define memset_const(x, y, s)                                                                                          \
+    do                                                                                                                 \
+    {                                                                                                                  \
+        _Static_assert(__builtin_choose_expr(__builtin_constant_p(s), 1, 0), "len must be a constant integer");        \
+        memset(x, y, s);                                                                                               \
+    }                                                                                                                  \
+    while (0)
 #endif
 #endif
 #endif
@@ -386,121 +401,127 @@ typedef struct block_t block_t;
 typedef struct size_class_t size_class_t;
 
 //! Memory page type
-typedef enum page_type_t {
-	PAGE_SMALL,         // 64KiB
-	PAGE_MEDIUM_SMALL,  // 1MiB
-	PAGE_MEDIUM_LARGE,  // 4MiB
-	PAGE_LARGE,         // 16MiB
-	PAGE_HUGE
+typedef enum page_type_t
+{
+    PAGE_SMALL,        // 64KiB
+    PAGE_MEDIUM_SMALL, // 1MiB
+    PAGE_MEDIUM_LARGE, // 4MiB
+    PAGE_LARGE,        // 16MiB
+    PAGE_HUGE
 } page_type_t;
 
 //! Block size class
-struct size_class_t {
-	//! Size of blocks in this class
-	uint32_t block_size;
-	//! Number of blocks in each chunk
-	uint32_t block_count;
+struct size_class_t
+{
+    //! Size of blocks in this class
+    uint32_t block_size;
+    //! Number of blocks in each chunk
+    uint32_t block_count;
 };
 
 //! A memory block
-struct block_t {
-	//! Next block in list
-	block_t* next;
+struct block_t
+{
+    //! Next block in list
+    block_t* next;
 };
 
 //! A page contains blocks of a given size
-struct page_t {
-	//! Size class of blocks
-	uint32_t size_class;
-	//! Block size
-	uint32_t block_size;
-	//! Block count
-	uint32_t block_count;
-	//! Block initialized count
-	uint32_t block_initialized;
-	//! Block used count
-	uint32_t block_used;
-	//! Page type
-	page_type_t page_type;
-	//! Flag set if part of heap full list
-	uint32_t is_full : 1;
-	//! Flag set if part of heap free list
-	uint32_t is_free : 1;
-	//! Flag set if blocks are zero initialied
-	uint32_t is_zero : 1;
-	//! Flag set if memory pages have been decommitted
-	uint32_t is_decommitted : 1;
-	//! Flag set if containing aligned blocks
-	uint32_t has_aligned_block : 1;
-	//! Fast combination flag for either huge, fully allocated or has aligned blocks
-	uint32_t generic_free : 1;
-	//! Set if the span maps reserve-only (pages commit on demand, may be decommitted),
-	//  captured at map time so it survives a config change across a finalize/initialize
-	uint32_t commit_on_demand : 1;
-	//! log2 of the committed prefix (the page size at the span's map time)
-	uint32_t commit_prefix_shift : 6;
-	//! Local free list count
-	uint32_t local_free_count;
-	//! Local free list
-	block_t* local_free;
-	//! Owning heap
-	heap_t* heap;
-	//! Next page in list
-	page_t* next;
-	//! Previous page in list
-	page_t* prev;
+struct page_t
+{
+    //! Size class of blocks
+    uint32_t size_class;
+    //! Block size
+    uint32_t block_size;
+    //! Block count
+    uint32_t block_count;
+    //! Block initialized count
+    uint32_t block_initialized;
+    //! Block used count
+    uint32_t block_used;
+    //! Page type
+    page_type_t page_type;
+    //! Flag set if part of heap full list
+    uint32_t is_full : 1;
+    //! Flag set if part of heap free list
+    uint32_t is_free : 1;
+    //! Flag set if blocks are zero initialied
+    uint32_t is_zero : 1;
+    //! Flag set if memory pages have been decommitted
+    uint32_t is_decommitted : 1;
+    //! Flag set if containing aligned blocks
+    uint32_t has_aligned_block : 1;
+    //! Fast combination flag for either huge, fully allocated or has aligned blocks
+    uint32_t generic_free : 1;
+    //! Set if the span maps reserve-only (pages commit on demand, may be decommitted),
+    //  captured at map time so it survives a config change across a finalize/initialize
+    uint32_t commit_on_demand : 1;
+    //! log2 of the committed prefix (the page size at the span's map time)
+    uint32_t commit_prefix_shift : 6;
+    //! Local free list count
+    uint32_t local_free_count;
+    //! Local free list
+    block_t* local_free;
+    //! Owning heap
+    heap_t* heap;
+    //! Next page in list
+    page_t* next;
+    //! Previous page in list
+    page_t* prev;
 };
 
 //! A span contains pages of a given type
-struct span_t {
-	//! Page header
-	page_t page;
-	//! Owning heap (do not deduplicate into page.heap - that field is the
-	//! owner of page 0 as a memory page and changes if the page is adopted
-	//! by another heap, while the span owner must remain stable)
-	heap_t* heap;
-	//! Page address mask
-	uintptr_t page_address_mask;
-	//! Number of pages initialized
-	uint32_t page_initialized;
-	//! Number of pages in use
-	uint32_t page_count;
-	//! Number of bytes per page
-	uint32_t page_size;
-	//! Page type
-	page_type_t page_type;
-	//! Offset to start of mapped memory region
-	uint32_t offset;
-	//! Mapped size
-	uint64_t mapped_size;
-	//! Next span in list
-	span_t* next;
+struct span_t
+{
+    //! Page header
+    page_t page;
+    //! Owning heap (do not deduplicate into page.heap - that field is the
+    //! owner of page 0 as a memory page and changes if the page is adopted
+    //! by another heap, while the span owner must remain stable)
+    heap_t* heap;
+    //! Page address mask
+    uintptr_t page_address_mask;
+    //! Number of pages initialized
+    uint32_t page_initialized;
+    //! Number of pages in use
+    uint32_t page_count;
+    //! Number of bytes per page
+    uint32_t page_size;
+    //! Page type
+    page_type_t page_type;
+    //! Offset to start of mapped memory region
+    uint32_t offset;
+    //! Mapped size
+    uint64_t mapped_size;
+    //! Next span in list
+    span_t* next;
 };
 
 // Control structure for a heap, either a thread heap or a first class heap if enabled
-struct heap_t {
-	//! Heap local free list for small size classes
-	block_t* local_free[SIZE_CLASS_COUNT];
-	//! Available non-full pages for each size class
-	page_t* page_available[SIZE_CLASS_COUNT];
-	//! Free pages for each page type
-	page_t* page_free[4];
-	//! Free but still committed page count for each page tyoe
-	uint32_t page_free_commit_count[4];
-	//! Available partially initialized spans for each page type
-	span_t* span_partial[4];
-	//! Spans in full use for each page type
-	span_t* span_used[5];
-	//! Next heap in queue
-	heap_t* next;
-	//! Previous heap in queue
-	heap_t* prev;
-	//! Memory map region offset
-	uint32_t offset;
-	//! Memory map size
-	size_t mapped_size;
+struct heap_t
+{
+    //! Heap local free list for small size classes
+    block_t* local_free[SIZE_CLASS_COUNT];
+    //! Available non-full pages for each size class
+    page_t* page_available[SIZE_CLASS_COUNT];
+    //! Free pages for each page type
+    page_t* page_free[4];
+    //! Free but still committed page count for each page tyoe
+    uint32_t page_free_commit_count[4];
+    //! Available partially initialized spans for each page type
+    span_t* span_partial[4];
+    //! Spans in full use for each page type
+    span_t* span_used[5];
+    //! Next heap in queue
+    heap_t* next;
+    //! Previous heap in queue
+    heap_t* prev;
+    //! Memory map region offset
+    uint32_t offset;
+    //! Memory map size
+    size_t mapped_size;
 #if RPMALLOC_HEAP_STATISTICS
-	struct rpmalloc_heap_statistics_t stats;
+    struct rpmalloc_heap_statistics_t stats;
 #endif
 };
 
@@ -517,31 +538,27 @@ _Static_assert(sizeof(heap_t) <= 4096, "Invalid heap size");
 static int os_disable_decommit = 0;
 
 //! Size classes
-#define SCLASS(n) \
-	{ (n * SMALL_GRANULARITY), (SMALL_PAGE_SIZE - PAGE_HEADER_SIZE) / (n * SMALL_GRANULARITY) }
-#define MSCLASS(n) \
-	{ (n * SMALL_GRANULARITY), (MEDIUM_SMALL_PAGE_SIZE - PAGE_HEADER_SIZE) / (n * SMALL_GRANULARITY) }
-#define MLCLASS(n) \
-	{ (n * SMALL_GRANULARITY), (MEDIUM_LARGE_PAGE_SIZE - PAGE_HEADER_SIZE) / (n * SMALL_GRANULARITY) }
-#define LCLASS(n) \
-	{ (n * SMALL_GRANULARITY), (LARGE_PAGE_SIZE - PAGE_HEADER_SIZE) / (n * SMALL_GRANULARITY) }
+#define SCLASS(n)  {(n * SMALL_GRANULARITY), (SMALL_PAGE_SIZE - PAGE_HEADER_SIZE) / (n * SMALL_GRANULARITY)}
+#define MSCLASS(n) {(n * SMALL_GRANULARITY), (MEDIUM_SMALL_PAGE_SIZE - PAGE_HEADER_SIZE) / (n * SMALL_GRANULARITY)}
+#define MLCLASS(n) {(n * SMALL_GRANULARITY), (MEDIUM_LARGE_PAGE_SIZE - PAGE_HEADER_SIZE) / (n * SMALL_GRANULARITY)}
+#define LCLASS(n)  {(n * SMALL_GRANULARITY), (LARGE_PAGE_SIZE - PAGE_HEADER_SIZE) / (n * SMALL_GRANULARITY)}
 static const size_class_t global_size_class[SIZE_CLASS_COUNT] = {
-    SCLASS(1),      SCLASS(1),      SCLASS(2),      SCLASS(3),      SCLASS(4),      SCLASS(5),      SCLASS(6),
-    SCLASS(7),      SCLASS(8),      SCLASS(9),      SCLASS(10),     SCLASS(11),     SCLASS(12),     SCLASS(13),
-    SCLASS(14),     SCLASS(15),     SCLASS(16),     SCLASS(17),     SCLASS(18),     SCLASS(19),     SCLASS(20),
-    SCLASS(21),     SCLASS(22),     SCLASS(23),     SCLASS(24),     SCLASS(25),     SCLASS(26),     SCLASS(27),
-    SCLASS(28),     SCLASS(29),     SCLASS(30),     SCLASS(31),     SCLASS(32),     SCLASS(33),     SCLASS(34),
-    SCLASS(35),     SCLASS(36),     SCLASS(37),     SCLASS(38),     SCLASS(39),     SCLASS(40),     SCLASS(41),
-    SCLASS(42),     SCLASS(43),     SCLASS(44),     SCLASS(45),     SCLASS(46),     SCLASS(47),     SCLASS(48),
-    SCLASS(49),     SCLASS(50),     SCLASS(51),     SCLASS(52),     SCLASS(53),     SCLASS(54),     SCLASS(55),
-    SCLASS(56),     SCLASS(57),     SCLASS(58),     SCLASS(59),     SCLASS(60),     SCLASS(61),     SCLASS(62),
-    SCLASS(63),     SCLASS(64),     SCLASS(80),     SCLASS(96),     SCLASS(112),    SCLASS(128),    SCLASS(160),
-    SCLASS(192),    SCLASS(224),    SCLASS(256),    MSCLASS(320),   MSCLASS(384),   MSCLASS(448),   MSCLASS(512),
-    MSCLASS(640),   MSCLASS(768),   MSCLASS(896),   MSCLASS(1024),  MSCLASS(1280),  MSCLASS(1536),  MSCLASS(1792),
-    MSCLASS(2048),  MLCLASS(2560),  MLCLASS(3072),  MLCLASS(3584),  MLCLASS(4096),  MLCLASS(5120),  MLCLASS(6144),
-    MLCLASS(7168),  MLCLASS(8192),  MLCLASS(10240), MLCLASS(12288), MLCLASS(14336), MLCLASS(16384), LCLASS(20480),
-    LCLASS(24576),  LCLASS(28672),  LCLASS(32768),  LCLASS(40960),  LCLASS(49152),  LCLASS(57344),  LCLASS(65536),
-    LCLASS(81920),  LCLASS(98304),  LCLASS(114688), LCLASS(131072)};
+    SCLASS(1),     SCLASS(1),     SCLASS(2),      SCLASS(3),      SCLASS(4),      SCLASS(5),      SCLASS(6),
+    SCLASS(7),     SCLASS(8),     SCLASS(9),      SCLASS(10),     SCLASS(11),     SCLASS(12),     SCLASS(13),
+    SCLASS(14),    SCLASS(15),    SCLASS(16),     SCLASS(17),     SCLASS(18),     SCLASS(19),     SCLASS(20),
+    SCLASS(21),    SCLASS(22),    SCLASS(23),     SCLASS(24),     SCLASS(25),     SCLASS(26),     SCLASS(27),
+    SCLASS(28),    SCLASS(29),    SCLASS(30),     SCLASS(31),     SCLASS(32),     SCLASS(33),     SCLASS(34),
+    SCLASS(35),    SCLASS(36),    SCLASS(37),     SCLASS(38),     SCLASS(39),     SCLASS(40),     SCLASS(41),
+    SCLASS(42),    SCLASS(43),    SCLASS(44),     SCLASS(45),     SCLASS(46),     SCLASS(47),     SCLASS(48),
+    SCLASS(49),    SCLASS(50),    SCLASS(51),     SCLASS(52),     SCLASS(53),     SCLASS(54),     SCLASS(55),
+    SCLASS(56),    SCLASS(57),    SCLASS(58),     SCLASS(59),     SCLASS(60),     SCLASS(61),     SCLASS(62),
+    SCLASS(63),    SCLASS(64),    SCLASS(80),     SCLASS(96),     SCLASS(112),    SCLASS(128),    SCLASS(160),
+    SCLASS(192),   SCLASS(224),   SCLASS(256),    MSCLASS(320),   MSCLASS(384),   MSCLASS(448),   MSCLASS(512),
+    MSCLASS(640),  MSCLASS(768),  MSCLASS(896),   MSCLASS(1024),  MSCLASS(1280),  MSCLASS(1536),  MSCLASS(1792),
+    MSCLASS(2048), MLCLASS(2560), MLCLASS(3072),  MLCLASS(3584),  MLCLASS(4096),  MLCLASS(5120),  MLCLASS(6144),
+    MLCLASS(7168), MLCLASS(8192), MLCLASS(10240), MLCLASS(12288), MLCLASS(14336), MLCLASS(16384), LCLASS(20480),
+    LCLASS(24576), LCLASS(28672), LCLASS(32768),  LCLASS(40960),  LCLASS(49152),  LCLASS(57344),  LCLASS(65536),
+    LCLASS(81920), LCLASS(98304), LCLASS(114688), LCLASS(131072)};
 
 //! Threshold number of pages for when free pages are decommitted
 static uint32_t global_page_free_overflow[5] = {16, 8, 4, 2, 0};
@@ -567,63 +584,65 @@ static size_t os_page_size = 0;
 ///
 //////
 
-static void
-heap_page_free_decommit(heap_t* heap, uint32_t page_type, uint32_t page_retain_count);
+static void heap_page_free_decommit(heap_t* heap, uint32_t page_type, uint32_t page_retain_count);
 
 //! Get the size class from given size in bytes for tiny blocks (below 16 times the minimum granularity)
-static inline uint32_t
-get_size_class_tiny(size_t size) {
-	return (((uint32_t)size + (SMALL_GRANULARITY - 1)) / SMALL_GRANULARITY);
+static inline uint32_t get_size_class_tiny(size_t size)
+{
+    return (((uint32_t)size + (SMALL_GRANULARITY - 1)) / SMALL_GRANULARITY);
 }
 
 //! Get the size class from given size in bytes
-static inline uint32_t
-get_size_class(size_t size) {
-	uintptr_t minblock_count = (size + (SMALL_GRANULARITY - 1)) / SMALL_GRANULARITY;
-	// For sizes up to 64 times the minimum granularity (i.e 1024 bytes) the size class is equal to number of such
-	// blocks
-	if (size <= (SMALL_GRANULARITY * 64)) {
-		rpmalloc_assert(global_size_class[minblock_count].block_size >= size, "Size class misconfiguration");
-		return (uint32_t)(minblock_count ? minblock_count : 1);
-	}
-	--minblock_count;
-	// Calculate position of most significant bit, since minblock_count now guaranteed to be > 64 this position is
-	// guaranteed to be >= 6
+static inline uint32_t get_size_class(size_t size)
+{
+    uintptr_t minblock_count = (size + (SMALL_GRANULARITY - 1)) / SMALL_GRANULARITY;
+    // For sizes up to 64 times the minimum granularity (i.e 1024 bytes) the size class is equal to number of such
+    // blocks
+    if (size <= (SMALL_GRANULARITY * 64))
+    {
+        rpmalloc_assert(global_size_class[minblock_count].block_size >= size, "Size class misconfiguration");
+        return (uint32_t)(minblock_count ? minblock_count : 1);
+    }
+    --minblock_count;
+    // Calculate position of most significant bit, since minblock_count now guaranteed to be > 64 this position is
+    // guaranteed to be >= 6
 #if ARCH_64BIT
-	const uint32_t most_significant_bit = (uint32_t)(63 - (int)rpmalloc_clz(minblock_count));
+    const uint32_t most_significant_bit = (uint32_t)(63 - (int)rpmalloc_clz(minblock_count));
 #else
-	const uint32_t most_significant_bit = (uint32_t)(31 - (int)rpmalloc_clz(minblock_count));
+    const uint32_t most_significant_bit = (uint32_t)(31 - (int)rpmalloc_clz(minblock_count));
 #endif
-	// Class sizes are of the bit format [..]000xxx000[..] where we already have the position of the most significant
-	// bit, now calculate the subclass from the remaining two bits
-	const uint32_t subclass_bits = (minblock_count >> (most_significant_bit - 2)) & 0x03;
-	const uint32_t class_idx = (uint32_t)((most_significant_bit << 2) + subclass_bits) + 41;
-	rpmalloc_assert((class_idx >= SIZE_CLASS_COUNT) || (global_size_class[class_idx].block_size >= size),
-	                "Size class misconfiguration");
-	rpmalloc_assert((class_idx >= SIZE_CLASS_COUNT) || (global_size_class[class_idx - 1].block_size < size),
-	                "Size class misconfiguration");
-	return class_idx;
+    // Class sizes are of the bit format [..]000xxx000[..] where we already have the position of the most significant
+    // bit, now calculate the subclass from the remaining two bits
+    const uint32_t subclass_bits = (minblock_count >> (most_significant_bit - 2)) & 0x03;
+    const uint32_t class_idx     = (uint32_t)((most_significant_bit << 2) + subclass_bits) + 41;
+    rpmalloc_assert(
+        (class_idx >= SIZE_CLASS_COUNT) || (global_size_class[class_idx].block_size >= size),
+        "Size class misconfiguration");
+    rpmalloc_assert(
+        (class_idx >= SIZE_CLASS_COUNT) || (global_size_class[class_idx - 1].block_size < size),
+        "Size class misconfiguration");
+    return class_idx;
 }
 
-static inline page_type_t
-get_page_type(uint32_t size_class) {
-	if (size_class < SMALL_SIZE_CLASS_COUNT)
-		return PAGE_SMALL;
-	else if (size_class < (SMALL_SIZE_CLASS_COUNT + MEDIUM_SMALL_SIZE_CLASS_COUNT))
-		return PAGE_MEDIUM_SMALL;
-	else if (size_class < (SMALL_SIZE_CLASS_COUNT + MEDIUM_SMALL_SIZE_CLASS_COUNT + MEDIUM_LARGE_SIZE_CLASS_COUNT))
-		return PAGE_MEDIUM_LARGE;
-	else if (size_class < SIZE_CLASS_COUNT)
-		return PAGE_LARGE;
-	return PAGE_HUGE;
+static inline page_type_t get_page_type(uint32_t size_class)
+{
+    if (size_class < SMALL_SIZE_CLASS_COUNT)
+        return PAGE_SMALL;
+    else if (size_class < (SMALL_SIZE_CLASS_COUNT + MEDIUM_SMALL_SIZE_CLASS_COUNT))
+        return PAGE_MEDIUM_SMALL;
+    else if (size_class < (SMALL_SIZE_CLASS_COUNT + MEDIUM_SMALL_SIZE_CLASS_COUNT + MEDIUM_LARGE_SIZE_CLASS_COUNT))
+        return PAGE_MEDIUM_LARGE;
+    else if (size_class < SIZE_CLASS_COUNT)
+        return PAGE_LARGE;
+    return PAGE_HUGE;
 }
 
-static inline size_t
-get_page_aligned_size(size_t size, size_t page_size) {
-	size_t unalign = size % page_size;
-	if (unalign)
-		size += page_size - unalign;
-	return size;
+static inline size_t get_page_aligned_size(size_t size, size_t page_size)
+{
+    size_t unalign = size % page_size;
+    if (unalign)
+        size += page_size - unalign;
+    return size;
 }
 
 ////////////
@@ -632,233 +651,259 @@ get_page_aligned_size(size_t size, size_t page_size) {
 ///
 //////
 
-static void*
-os_mmap(size_t size, size_t alignment, size_t* offset, size_t* mapped_size) {
-	size_t map_size = size + alignment;
+static void* os_mmap(size_t size, size_t alignment, size_t* offset, size_t* mapped_size)
+{
+    size_t map_size = size + alignment;
 #if PLATFORM_WINDOWS
-	// Ok to MEM_COMMIT - according to MSDN, "actual physical pages are not allocated unless/until the virtual addresses
-	// are actually accessed". But if we enable decommit it's better to not immediately commit and instead commit per
-	// page to avoid saturating the OS commit limit
-	DWORD do_commit = 0;
-	if (os_disable_decommit)
-	    do_commit = MEM_COMMIT;
-	const DWORD base_flags = MEM_RESERVE | do_commit;
-	const DWORD large_flag = (os_huge_pages ? MEM_LARGE_PAGES : 0);
-	void* ptr = 0;
-	if (alignment && os_virtualalloc2) {
-		// Map an aligned region directly so no alignment padding is retained per mapping
-		MEM_ADDRESS_REQUIREMENTS reqs;
-		memset(&reqs, 0, sizeof(reqs));
-		reqs.Alignment = alignment;
-		MEM_EXTENDED_PARAMETER param;
-		memset(&param, 0, sizeof(param));
-		param.Type = MemExtendedParameterAddressRequirements;
-		param.Pointer = &reqs;
-		map_size = size;
-		ptr = os_virtualalloc2(0, 0, map_size, large_flag | base_flags, PAGE_READWRITE, &param, 1);
-		if (!ptr && large_flag)
-			ptr = os_virtualalloc2(0, 0, map_size, base_flags, PAGE_READWRITE, &param, 1);
-	} else {
-		// Pre Windows 10: over-allocate and offset for alignment below
-		ptr = VirtualAlloc(0, map_size, large_flag | base_flags, PAGE_READWRITE);
-		if (!ptr && large_flag)
-			ptr = VirtualAlloc(0, map_size, base_flags, PAGE_READWRITE);
-	}
+    // Ok to MEM_COMMIT - according to MSDN, "actual physical pages are not allocated unless/until the virtual addresses
+    // are actually accessed". But if we enable decommit it's better to not immediately commit and instead commit per
+    // page to avoid saturating the OS commit limit
+    DWORD do_commit = 0;
+    if (os_disable_decommit)
+        do_commit = MEM_COMMIT;
+    const DWORD base_flags = MEM_RESERVE | do_commit;
+    const DWORD large_flag = (os_huge_pages ? MEM_LARGE_PAGES : 0);
+    void*       ptr        = 0;
+    if (alignment && os_virtualalloc2)
+    {
+        // Map an aligned region directly so no alignment padding is retained per mapping
+        MEM_ADDRESS_REQUIREMENTS reqs;
+        memset(&reqs, 0, sizeof(reqs));
+        reqs.Alignment = alignment;
+        MEM_EXTENDED_PARAMETER param;
+        memset(&param, 0, sizeof(param));
+        param.Type    = MemExtendedParameterAddressRequirements;
+        param.Pointer = &reqs;
+        map_size      = size;
+        ptr           = os_virtualalloc2(0, 0, map_size, large_flag | base_flags, PAGE_READWRITE, &param, 1);
+        if (!ptr && large_flag)
+            ptr = os_virtualalloc2(0, 0, map_size, base_flags, PAGE_READWRITE, &param, 1);
+    }
+    else
+    {
+        // Pre Windows 10: over-allocate and offset for alignment below
+        ptr = VirtualAlloc(0, map_size, large_flag | base_flags, PAGE_READWRITE);
+        if (!ptr && large_flag)
+            ptr = VirtualAlloc(0, map_size, base_flags, PAGE_READWRITE);
+    }
 #else
-	int flags = MAP_PRIVATE | MAP_ANONYMOUS | MAP_UNINITIALIZED;
+    int flags = MAP_PRIVATE | MAP_ANONYMOUS | MAP_UNINITIALIZED;
 #if defined(__APPLE__) && !TARGET_OS_IPHONE && !TARGET_OS_SIMULATOR
-	int fd = (int)VM_MAKE_TAG(240U);
-	if (os_huge_pages)
-		fd |= VM_FLAGS_SUPERPAGE_SIZE_2MB;
-	void* ptr = mmap(0, map_size, PROT_READ | PROT_WRITE, flags, fd, 0);
-	if (((ptr == MAP_FAILED) || !ptr) && os_huge_pages) {
-		// Superpage allocations can fail due to physical memory fragmentation,
-		// fall back to regular pages
-		ptr = mmap(0, map_size, PROT_READ | PROT_WRITE, flags, (int)VM_MAKE_TAG(240U), 0);
-	}
+    int fd = (int)VM_MAKE_TAG(240U);
+    if (os_huge_pages)
+        fd |= VM_FLAGS_SUPERPAGE_SIZE_2MB;
+    void* ptr = mmap(0, map_size, PROT_READ | PROT_WRITE, flags, fd, 0);
+    if (((ptr == MAP_FAILED) || !ptr) && os_huge_pages)
+    {
+        // Superpage allocations can fail due to physical memory fragmentation,
+        // fall back to regular pages
+        ptr = mmap(0, map_size, PROT_READ | PROT_WRITE, flags, (int)VM_MAKE_TAG(240U), 0);
+    }
 #elif defined(MAP_HUGETLB)
-	int huge_flags = 0;
-	if (os_huge_pages) {
-		huge_flags = MAP_HUGETLB;
-	}
-	void* ptr =
-	    mmap(0, map_size, PROT_READ | PROT_WRITE | PROT_MAX(PROT_READ | PROT_WRITE), huge_flags | flags, -1, 0);
+    int huge_flags = 0;
+    if (os_huge_pages)
+    {
+        huge_flags = MAP_HUGETLB;
+    }
+    void* ptr = mmap(0, map_size, PROT_READ | PROT_WRITE | PROT_MAX(PROT_READ | PROT_WRITE), huge_flags | flags, -1, 0);
 #if defined(MADV_HUGEPAGE)
-	// In some configurations, huge pages allocations might fail thus
-	// we fallback to normal allocations and promote the region as transparent huge page
-	if ((ptr == MAP_FAILED || !ptr) && os_huge_pages) {
-		ptr = mmap(0, map_size, PROT_READ | PROT_WRITE, flags, -1, 0);
-		if (ptr && (ptr != MAP_FAILED)) {
-			int prm = madvise(ptr, map_size, MADV_HUGEPAGE);
-			(void)prm;
-			rpmalloc_assert((prm == 0), "Failed to promote the page to transparent huge page");
-		}
-	} else if (os_thp && ptr && (ptr != MAP_FAILED)) {
-		// Transparent huge page mode, advise the kernel to back this mapping with
-		// huge pages without requiring a preallocated huge page pool
-		(void)madvise(ptr, map_size, MADV_HUGEPAGE);
-	}
+    // In some configurations, huge pages allocations might fail thus
+    // we fallback to normal allocations and promote the region as transparent huge page
+    if ((ptr == MAP_FAILED || !ptr) && os_huge_pages)
+    {
+        ptr = mmap(0, map_size, PROT_READ | PROT_WRITE, flags, -1, 0);
+        if (ptr && (ptr != MAP_FAILED))
+        {
+            int prm = madvise(ptr, map_size, MADV_HUGEPAGE);
+            (void)prm;
+            rpmalloc_assert((prm == 0), "Failed to promote the page to transparent huge page");
+        }
+    }
+    else if (os_thp && ptr && (ptr != MAP_FAILED))
+    {
+        // Transparent huge page mode, advise the kernel to back this mapping with
+        // huge pages without requiring a preallocated huge page pool
+        (void)madvise(ptr, map_size, MADV_HUGEPAGE);
+    }
 #endif
 #elif defined(MAP_ALIGNED)
-	const size_t align = (sizeof(size_t) * 8) - (size_t)(__builtin_clzl(size - 1));
-	void* ptr = mmap(0, map_size, PROT_READ | PROT_WRITE, (os_huge_pages ? MAP_ALIGNED(align) : 0) | flags, -1, 0);
+    const size_t align = (sizeof(size_t) * 8) - (size_t)(__builtin_clzl(size - 1));
+    void* ptr = mmap(0, map_size, PROT_READ | PROT_WRITE, (os_huge_pages ? MAP_ALIGNED(align) : 0) | flags, -1, 0);
 #elif defined(MAP_ALIGN)
-	caddr_t base = (os_huge_pages ? (caddr_t)(4 << 20) : 0);
-	void* ptr = mmap(base, map_size, PROT_READ | PROT_WRITE, (os_huge_pages ? MAP_ALIGN : 0) | flags, -1, 0);
+    caddr_t base = (os_huge_pages ? (caddr_t)(4 << 20) : 0);
+    void*   ptr  = mmap(base, map_size, PROT_READ | PROT_WRITE, (os_huge_pages ? MAP_ALIGN : 0) | flags, -1, 0);
 #else
-	void* ptr = mmap(0, map_size, PROT_READ | PROT_WRITE, flags, -1, 0);
+    void* ptr = mmap(0, map_size, PROT_READ | PROT_WRITE, flags, -1, 0);
 #endif
-	if (ptr == MAP_FAILED)
-		ptr = 0;
+    if (ptr == MAP_FAILED)
+        ptr = 0;
 #endif
-	if (!ptr) {
-		rpmalloc_assert(ptr != 0, "Failed to map more virtual memory");
-		return 0;
-	}
-	if (alignment) {
-		size_t padding = ((uintptr_t)ptr & (uintptr_t)(alignment - 1));
-		if (padding)
-			padding = alignment - padding;
-		rpmalloc_assert(padding <= alignment, "Internal failure in padding");
-		rpmalloc_assert(!(padding % 8), "Internal failure in padding");
+    if (!ptr)
+    {
+        rpmalloc_assert(ptr != 0, "Failed to map more virtual memory");
+        return 0;
+    }
+    if (alignment)
+    {
+        size_t padding = ((uintptr_t)ptr & (uintptr_t)(alignment - 1));
+        if (padding)
+            padding = alignment - padding;
+        rpmalloc_assert(padding <= alignment, "Internal failure in padding");
+        rpmalloc_assert(!(padding % 8), "Internal failure in padding");
 #if !PLATFORM_WINDOWS
-		// Unmap the alignment padding head and tail to avoid holding on to unusable
-		// address space (and huge page reservations when using huge pages). Both the
-		// mmap result and the alignment are multiples of the mapping page size, so
-		// head and tail stay page aligned (huge page aligned for huge page mappings)
-		if (padding)
-			munmap(ptr, padding);
-		ptr = pointer_offset(ptr, padding);
-		if (alignment - padding)
-			munmap(pointer_offset(ptr, size), alignment - padding);
-		*offset = 0;
-		map_size = size;
+        // Unmap the alignment padding head and tail to avoid holding on to unusable
+        // address space (and huge page reservations when using huge pages). Both the
+        // mmap result and the alignment are multiples of the mapping page size, so
+        // head and tail stay page aligned (huge page aligned for huge page mappings)
+        if (padding)
+            munmap(ptr, padding);
+        ptr = pointer_offset(ptr, padding);
+        if (alignment - padding)
+            munmap(pointer_offset(ptr, size), alignment - padding);
+        *offset  = 0;
+        map_size = size;
 #else
-		ptr = pointer_offset(ptr, padding);
-		*offset = padding;
+        ptr     = pointer_offset(ptr, padding);
+        *offset = padding;
 #endif
-	}
-	*mapped_size = map_size;
+    }
+    *mapped_size = map_size;
 #if ENABLE_STATISTICS
-	size_t page_count = map_size / os_page_size;
-	size_t page_mapped_current =
-	    atomic_fetch_add_explicit(&global_statistics.page_mapped, page_count, memory_order_relaxed) + page_count;
-	size_t page_mapped_peak = atomic_load_explicit(&global_statistics.page_mapped_peak, memory_order_relaxed);
-	while (page_mapped_current > page_mapped_peak) {
-		if (atomic_compare_exchange_weak_explicit(&global_statistics.page_mapped_peak, &page_mapped_peak,
-		                                          page_mapped_current, memory_order_relaxed, memory_order_relaxed))
-			break;
-	}
+    size_t page_count = map_size / os_page_size;
+    size_t page_mapped_current =
+        atomic_fetch_add_explicit(&global_statistics.page_mapped, page_count, memory_order_relaxed) + page_count;
+    size_t page_mapped_peak = atomic_load_explicit(&global_statistics.page_mapped_peak, memory_order_relaxed);
+    while (page_mapped_current > page_mapped_peak)
+    {
+        if (atomic_compare_exchange_weak_explicit(
+                &global_statistics.page_mapped_peak,
+                &page_mapped_peak,
+                page_mapped_current,
+                memory_order_relaxed,
+                memory_order_relaxed))
+            break;
+    }
 #endif
-	return ptr;
+    return ptr;
 }
 
 //! Whether newly mapped regions are reserve-only (pages committed on demand). Mirrors the
 //  commit choice os_mmap makes; the single definition spans/heaps capture at map time.
-static inline int
-os_commit_on_demand(void) {
-	return os_disable_decommit ? 0 : 1;
-}
+static inline int os_commit_on_demand(void) { return os_disable_decommit ? 0 : 1; }
 
-static int
-os_mcommit(void* address, size_t size) {
-	// Gated by callers on the per-span commit_on_demand flag; spans committed in full at
-	// map time (incl. huge/large pages, which cannot be partially committed) never reach here
+static int os_mcommit(void* address, size_t size)
+{
+    // Gated by callers on the per-span commit_on_demand flag; spans committed in full at
+    // map time (incl. huge/large pages, which cannot be partially committed) never reach here
 #if PLATFORM_WINDOWS
-	if (!VirtualAlloc(address, size, MEM_COMMIT, PAGE_READWRITE)) {
-		rpmalloc_assert(0, "Failed to commit virtual memory block");
-		return 1;
-	}
-#else // !PLATFORM_WINDOWS
-	/*
-	if (mprotect(address, size, PROT_READ | PROT_WRITE)) {
-		rpmalloc_assert(0, "Failed to commit virtual memory block");
-	}
-	*/
+    if (!VirtualAlloc(address, size, MEM_COMMIT, PAGE_READWRITE))
+    {
+        rpmalloc_assert(0, "Failed to commit virtual memory block");
+        return 1;
+    }
+#else  // !PLATFORM_WINDOWS
+    /*
+    if (mprotect(address, size, PROT_READ | PROT_WRITE)) {
+            rpmalloc_assert(0, "Failed to commit virtual memory block");
+    }
+    */
 #endif // !PLATFORM_WINDOWS
 #if ENABLE_STATISTICS
-	size_t page_count = size / os_page_size;
-	atomic_fetch_add_explicit(&global_statistics.page_commit, page_count, memory_order_relaxed);
-	size_t page_active_current =
-	    atomic_fetch_add_explicit(&global_statistics.page_active, page_count, memory_order_relaxed) + page_count;
-	size_t page_active_peak = atomic_load_explicit(&global_statistics.page_active_peak, memory_order_relaxed);
-	while (page_active_current > page_active_peak) {
-		if (atomic_compare_exchange_weak_explicit(&global_statistics.page_active_peak, &page_active_peak,
-		                                          page_active_current, memory_order_relaxed, memory_order_relaxed))
-			break;
-	}
+    size_t page_count = size / os_page_size;
+    atomic_fetch_add_explicit(&global_statistics.page_commit, page_count, memory_order_relaxed);
+    size_t page_active_current =
+        atomic_fetch_add_explicit(&global_statistics.page_active, page_count, memory_order_relaxed) + page_count;
+    size_t page_active_peak = atomic_load_explicit(&global_statistics.page_active_peak, memory_order_relaxed);
+    while (page_active_current > page_active_peak)
+    {
+        if (atomic_compare_exchange_weak_explicit(
+                &global_statistics.page_active_peak,
+                &page_active_peak,
+                page_active_current,
+                memory_order_relaxed,
+                memory_order_relaxed))
+            break;
+    }
 #endif // !ENABLE_STATISTICS
-	return 0;
+    return 0;
 }
 
-static int
-os_mdecommit(void* address, size_t size) {
-	// Unlike os_mcommit, honor the live flag so the Linux fallback below can stop all
-	// further decommits by setting disable_decommit mid-run
-	if (os_disable_decommit)
-		return 1;
+static int os_mdecommit(void* address, size_t size)
+{
+    // Unlike os_mcommit, honor the live flag so the Linux fallback below can stop all
+    // further decommits by setting disable_decommit mid-run
+    if (os_disable_decommit)
+        return 1;
 #if PLATFORM_WINDOWS
-	if (!VirtualFree(address, size, MEM_DECOMMIT)) {
-		rpmalloc_assert(0, "Failed to decommit virtual memory block");
-		return 1;
-	}
+    if (!VirtualFree(address, size, MEM_DECOMMIT))
+    {
+        rpmalloc_assert(0, "Failed to decommit virtual memory block");
+        return 1;
+    }
 #else
-	/*
-	if (mprotect(address, size, PROT_NONE)) {
-		rpmalloc_assert(0, "Failed to decommit virtual memory block");
-	}
-	*/
+        /*
+        if (mprotect(address, size, PROT_NONE)) {
+                rpmalloc_assert(0, "Failed to decommit virtual memory block");
+        }
+        */
 #if defined(MADV_DONTNEED)
-	if (madvise(address, size, MADV_DONTNEED)) {
+    if (madvise(address, size, MADV_DONTNEED))
+    {
 #elif defined(MADV_FREE_REUSABLE)
-	int ret;
-	while ((ret = madvise(address, size, MADV_FREE_REUSABLE)) == -1 && (errno == EAGAIN))
-		errno = 0;
-	if ((ret == -1) && (errno != 0)) {
+    int ret;
+    while ((ret = madvise(address, size, MADV_FREE_REUSABLE)) == -1 && (errno == EAGAIN))
+        errno = 0;
+    if ((ret == -1) && (errno != 0))
+    {
 #elif defined(MADV_PAGEOUT)
-	if (madvise(address, size, MADV_PAGEOUT)) {
+    if (madvise(address, size, MADV_PAGEOUT))
+    {
 #elif defined(MADV_FREE)
-	if (madvise(address, size, MADV_FREE)) {
+    if (madvise(address, size, MADV_FREE))
+    {
 #else
-	if (posix_madvise(address, size, POSIX_MADV_DONTNEED)) {
+    if (posix_madvise(address, size, POSIX_MADV_DONTNEED))
+    {
 #endif
 #if defined(__linux__)
-		if (os_huge_pages) {
-			// MADV_DONTNEED on huge page mappings requires Linux 5.18 or later, keep
-			// pages committed and stop further decommit attempts
-			os_disable_decommit = 1;
-			return 1;
-		}
+        if (os_huge_pages)
+        {
+            // MADV_DONTNEED on huge page mappings requires Linux 5.18 or later, keep
+            // pages committed and stop further decommit attempts
+            os_disable_decommit = 1;
+            return 1;
+        }
 #endif
-		rpmalloc_assert(0, "Failed to decommit virtual memory block");
-		return 1;
-	}
+        rpmalloc_assert(0, "Failed to decommit virtual memory block");
+        return 1;
+    }
 #endif
 #if ENABLE_STATISTICS
-	size_t page_count = size / os_page_size;
-	atomic_fetch_add_explicit(&global_statistics.page_decommit, page_count, memory_order_relaxed);
-	statistics_sub_saturating(&global_statistics.page_active, page_count);
+    size_t page_count = size / os_page_size;
+    atomic_fetch_add_explicit(&global_statistics.page_decommit, page_count, memory_order_relaxed);
+    statistics_sub_saturating(&global_statistics.page_active, page_count);
 #endif
-	return 0;
+    return 0;
 }
 
-static void
-os_munmap(void* address, size_t offset, size_t mapped_size) {
-	(void)sizeof(mapped_size);
-	address = pointer_offset(address, -(int32_t)offset);
+static void os_munmap(void* address, size_t offset, size_t mapped_size)
+{
+    (void)sizeof(mapped_size);
+    address = pointer_offset(address, -(int32_t)offset);
 #if ENABLE_UNMAP
 #if PLATFORM_WINDOWS
-	if (!VirtualFree(address, 0, MEM_RELEASE)) {
-		rpmalloc_assert(0, "Failed to unmap virtual memory block");
-	}
+    if (!VirtualFree(address, 0, MEM_RELEASE))
+    {
+        rpmalloc_assert(0, "Failed to unmap virtual memory block");
+    }
 #else
-	if (munmap(address, mapped_size))
-		rpmalloc_assert(0, "Failed to unmap virtual memory block");
+    if (munmap(address, mapped_size))
+        rpmalloc_assert(0, "Failed to unmap virtual memory block");
 #endif
 #if ENABLE_STATISTICS
-	size_t page_count = mapped_size / os_page_size;
-	statistics_sub_saturating(&global_statistics.page_mapped, page_count);
-	statistics_sub_saturating(&global_statistics.page_active, page_count);
+    size_t page_count = mapped_size / os_page_size;
+    statistics_sub_saturating(&global_statistics.page_mapped, page_count);
+    statistics_sub_saturating(&global_statistics.page_active, page_count);
 #endif
 #endif
 }
@@ -869,250 +914,258 @@ os_munmap(void* address, size_t offset, size_t mapped_size) {
 ///
 //////
 
-static inline span_t*
-page_get_span(page_t* page) {
-	return (span_t*)((uintptr_t)page & SPAN_MASK);
+static inline span_t* page_get_span(page_t* page) { return (span_t*)((uintptr_t)page & SPAN_MASK); }
+
+static inline size_t page_get_size(page_t* page)
+{
+    if (page->page_type == PAGE_SMALL)
+        return SMALL_PAGE_SIZE;
+    else if (page->page_type == PAGE_MEDIUM_SMALL)
+        return MEDIUM_SMALL_PAGE_SIZE;
+    else if (page->page_type == PAGE_MEDIUM_LARGE)
+        return MEDIUM_LARGE_PAGE_SIZE;
+    else if (page->page_type == PAGE_LARGE)
+        return LARGE_PAGE_SIZE;
+    else
+        return page_get_span(page)->page_size;
 }
 
-static inline size_t
-page_get_size(page_t* page) {
-	if (page->page_type == PAGE_SMALL)
-		return SMALL_PAGE_SIZE;
-	else if (page->page_type == PAGE_MEDIUM_SMALL)
-		return MEDIUM_SMALL_PAGE_SIZE;
-	else if (page->page_type == PAGE_MEDIUM_LARGE)
-		return MEDIUM_LARGE_PAGE_SIZE;
-	else if (page->page_type == PAGE_LARGE)
-		return LARGE_PAGE_SIZE;
-	else
-		return page_get_span(page)->page_size;
+static inline block_t* page_block_start(page_t* page) { return pointer_offset(page, PAGE_HEADER_SIZE); }
+
+static inline block_t* page_block(page_t* page, uint32_t block_index)
+{
+    return pointer_offset(page, PAGE_HEADER_SIZE + (page->block_size * block_index));
 }
 
-
-static inline block_t*
-page_block_start(page_t* page) {
-	return pointer_offset(page, PAGE_HEADER_SIZE);
+static inline uint32_t page_block_index(page_t* page, block_t* block)
+{
+    block_t* block_first = page_block_start(page);
+    return (uint32_t)pointer_diff(block, block_first) / page->block_size;
 }
 
-static inline block_t*
-page_block(page_t* page, uint32_t block_index) {
-	return pointer_offset(page, PAGE_HEADER_SIZE + (page->block_size * block_index));
+static inline block_t* page_block_realign(page_t* page, block_t* block)
+{
+    void*    blocks_start = page_block_start(page);
+    uint32_t block_offset = (uint32_t)pointer_diff(block, blocks_start);
+    return pointer_offset(block, -(int32_t)(block_offset % page->block_size));
 }
 
-static inline uint32_t
-page_block_index(page_t* page, block_t* block) {
-	block_t* block_first = page_block_start(page);
-	return (uint32_t)pointer_diff(block, block_first) / page->block_size;
+static block_t* page_get_local_free_block(page_t* page)
+{
+    block_t* block   = page->local_free;
+    page->local_free = block->next;
+    --page->local_free_count;
+    ++page->block_used;
+    return block;
 }
 
-static inline block_t*
-page_block_realign(page_t* page, block_t* block) {
-	void* blocks_start = page_block_start(page);
-	uint32_t block_offset = (uint32_t)pointer_diff(block, blocks_start);
-	return pointer_offset(block, -(int32_t)(block_offset % page->block_size));
-}
-
-static block_t*
-page_get_local_free_block(page_t* page) {
-	block_t* block = page->local_free;
-	page->local_free = block->next;
-	--page->local_free_count;
-	++page->block_used;
-	return block;
-}
-
-static inline void
-page_decommit_memory_pages(page_t* page) {
-	if (page->is_decommitted)
-		return;
-	// Only reserve-only spans support decommit
-	if (!page->commit_on_demand)
-		return;
-	// Keep the prefix (holding the page header) committed and decommit the rest. The prefix
-	// is the span's fixed map-time page size, so commit and decommit always use the same one.
-	size_t commit_prefix = (size_t)1 << page->commit_prefix_shift;
-	size_t page_size = page_get_size(page);
-	if (page_size <= commit_prefix)
-		return;
-	void* extra_page = pointer_offset(page, commit_prefix);
-	size_t extra_page_size = page_size - commit_prefix;
-	if (os_mdecommit(extra_page, extra_page_size) != 0)
-		return;
+static inline void page_decommit_memory_pages(page_t* page)
+{
+    if (page->is_decommitted)
+        return;
+    // Only reserve-only spans support decommit
+    if (!page->commit_on_demand)
+        return;
+    // Keep the prefix (holding the page header) committed and decommit the rest. The prefix
+    // is the span's fixed map-time page size, so commit and decommit always use the same one.
+    size_t commit_prefix = (size_t)1 << page->commit_prefix_shift;
+    size_t page_size     = page_get_size(page);
+    if (page_size <= commit_prefix)
+        return;
+    void*  extra_page      = pointer_offset(page, commit_prefix);
+    size_t extra_page_size = page_size - commit_prefix;
+    if (os_mdecommit(extra_page, extra_page_size) != 0)
+        return;
 #if RPMALLOC_HEAP_STATISTICS
-	if (page->heap)
-		page->heap->stats.committed_size -= extra_page_size;
+    if (page->heap)
+        page->heap->stats.committed_size -= extra_page_size;
 #endif
-	page->is_decommitted = 1;
+    page->is_decommitted = 1;
 }
 
-static inline int
-page_commit_memory_pages(page_t* page) {
-	if (!page->is_decommitted)
-		return 0;
-	size_t commit_prefix = (size_t)1 << page->commit_prefix_shift;
-	void* extra_page = pointer_offset(page, commit_prefix);
-	size_t extra_page_size = page_get_size(page) - commit_prefix;
-	if (os_mcommit(extra_page, extra_page_size) != 0)
-		return 1;
-	page->is_decommitted = 0;
+static inline int page_commit_memory_pages(page_t* page)
+{
+    if (!page->is_decommitted)
+        return 0;
+    size_t commit_prefix   = (size_t)1 << page->commit_prefix_shift;
+    void*  extra_page      = pointer_offset(page, commit_prefix);
+    size_t extra_page_size = page_get_size(page) - commit_prefix;
+    if (os_mcommit(extra_page, extra_page_size) != 0)
+        return 1;
+    page->is_decommitted = 0;
 #if RPMALLOC_HEAP_STATISTICS
-	if (page->heap)
-		page->heap->stats.committed_size += extra_page_size;
+    if (page->heap)
+        page->heap->stats.committed_size += extra_page_size;
 #endif
 #if !defined(__APPLE__)
-	// When page is recommitted, the blocks in the second memory page and forward
-	// will be zeroed out by OS - take advantage in zalloc/calloc calls and make sure
-	// blocks in first page is zeroed out
-	void* first_page = pointer_offset(page, PAGE_HEADER_SIZE);
-	memset(first_page, 0, commit_prefix - PAGE_HEADER_SIZE);
-	page->is_zero = 1;
+    // When page is recommitted, the blocks in the second memory page and forward
+    // will be zeroed out by OS - take advantage in zalloc/calloc calls and make sure
+    // blocks in first page is zeroed out
+    void* first_page = pointer_offset(page, PAGE_HEADER_SIZE);
+    memset(first_page, 0, commit_prefix - PAGE_HEADER_SIZE);
+    page->is_zero = 1;
 #endif
-	return 0;
+    return 0;
 }
 
-static void
-page_available_to_free(page_t* page) {
-	rpmalloc_assert(page->is_full == 0, "Page full flag internal failure");
-	rpmalloc_assert(page->is_decommitted == 0, "Page decommitted flag internal failure");
-	heap_t* heap = page->heap;
-	if (heap->page_available[page->size_class] == page) {
-		heap->page_available[page->size_class] = page->next;
-	} else {
-		page->prev->next = page->next;
-		if (page->next)
-			page->next->prev = page->prev;
-	}
-	page->is_free = 1;
-	page->is_zero = 0;
-	page->next = heap->page_free[page->page_type];
-	heap->page_free[page->page_type] = page;
-	if (++heap->page_free_commit_count[page->page_type] >= global_page_free_overflow[page->page_type])
-		heap_page_free_decommit(heap, page->page_type, global_page_free_retain[page->page_type]);
+static void page_available_to_free(page_t* page)
+{
+    rpmalloc_assert(page->is_full == 0, "Page full flag internal failure");
+    rpmalloc_assert(page->is_decommitted == 0, "Page decommitted flag internal failure");
+    heap_t* heap = page->heap;
+    if (heap->page_available[page->size_class] == page)
+    {
+        heap->page_available[page->size_class] = page->next;
+    }
+    else
+    {
+        page->prev->next = page->next;
+        if (page->next)
+            page->next->prev = page->prev;
+    }
+    page->is_free                    = 1;
+    page->is_zero                    = 0;
+    page->next                       = heap->page_free[page->page_type];
+    heap->page_free[page->page_type] = page;
+    if (++heap->page_free_commit_count[page->page_type] >= global_page_free_overflow[page->page_type])
+        heap_page_free_decommit(heap, page->page_type, global_page_free_retain[page->page_type]);
 }
 
-static void
-page_full_to_available(page_t* page) {
-	rpmalloc_assert(page->is_full == 1, "Page full flag internal failure");
-	rpmalloc_assert(page->is_decommitted == 0, "Page decommitted flag internal failure");
-	heap_t* heap = page->heap;
-	page->next = heap->page_available[page->size_class];
-	if (page->next)
-		page->next->prev = page;
-	heap->page_available[page->size_class] = page;
-	page->is_full = 0;
-	if (page->has_aligned_block == 0)
-		page->generic_free = 0;
+static void page_full_to_available(page_t* page)
+{
+    rpmalloc_assert(page->is_full == 1, "Page full flag internal failure");
+    rpmalloc_assert(page->is_decommitted == 0, "Page decommitted flag internal failure");
+    heap_t* heap = page->heap;
+    page->next   = heap->page_available[page->size_class];
+    if (page->next)
+        page->next->prev = page;
+    heap->page_available[page->size_class] = page;
+    page->is_full                          = 0;
+    if (page->has_aligned_block == 0)
+        page->generic_free = 0;
 }
 
-static void
-page_full_to_free_on_new_heap(page_t* page, heap_t* heap) {
-	rpmalloc_assert(page->is_full == 1, "Page full flag internal failure");
-	rpmalloc_assert(page->is_decommitted == 0, "Page decommitted flag internal failure");
-	page->is_full = 0;
-	page->is_free = 1;
-	page->heap = heap;
-	page->next = heap->page_free[page->page_type];
-	heap->page_free[page->page_type] = page;
-	if (++heap->page_free_commit_count[page->page_type] >= global_page_free_overflow[page->page_type])
-		heap_page_free_decommit(heap, page->page_type, global_page_free_retain[page->page_type]);
+static void page_full_to_free_on_new_heap(page_t* page, heap_t* heap)
+{
+    rpmalloc_assert(page->is_full == 1, "Page full flag internal failure");
+    rpmalloc_assert(page->is_decommitted == 0, "Page decommitted flag internal failure");
+    page->is_full                    = 0;
+    page->is_free                    = 1;
+    page->heap                       = heap;
+    page->next                       = heap->page_free[page->page_type];
+    heap->page_free[page->page_type] = page;
+    if (++heap->page_free_commit_count[page->page_type] >= global_page_free_overflow[page->page_type])
+        heap_page_free_decommit(heap, page->page_type, global_page_free_retain[page->page_type]);
 }
 
-static void
-page_available_to_full(page_t* page) {
-	heap_t* heap = page->heap;
-	if (heap->page_available[page->size_class] == page) {
-		heap->page_available[page->size_class] = page->next;
-	} else {
-		page->prev->next = page->next;
-		if (page->next)
-			page->next->prev = page->prev;
-	}
-	page->is_full = 1;
-	page->is_zero = 0;
-	page->generic_free = 1;
+static void page_available_to_full(page_t* page)
+{
+    heap_t* heap = page->heap;
+    if (heap->page_available[page->size_class] == page)
+    {
+        heap->page_available[page->size_class] = page->next;
+    }
+    else
+    {
+        page->prev->next = page->next;
+        if (page->next)
+            page->next->prev = page->prev;
+    }
+    page->is_full      = 1;
+    page->is_zero      = 0;
+    page->generic_free = 1;
 }
 
-static inline void
-page_put_local_free_block(page_t* page, block_t* block) {
-	block->next = page->local_free;
-	page->local_free = block;
-	++page->local_free_count;
-	if (UNEXPECTED(--page->block_used == 0)) {
-		page_available_to_free(page);
-	} else if (UNEXPECTED(page->is_full != 0)) {
-		page_full_to_available(page);
-	}
+static inline void page_put_local_free_block(page_t* page, block_t* block)
+{
+    block->next      = page->local_free;
+    page->local_free = block;
+    ++page->local_free_count;
+    if (UNEXPECTED(--page->block_used == 0))
+    {
+        page_available_to_free(page);
+    }
+    else if (UNEXPECTED(page->is_full != 0))
+    {
+        page_full_to_available(page);
+    }
 }
 
-static void
-page_push_local_free_to_heap(page_t* page) {
-	// Push the page free list as the fast track list of free blocks for heap
-	page->heap->local_free[page->size_class] = page->local_free;
-	page->block_used += page->local_free_count;
-	page->local_free = 0;
-	page->local_free_count = 0;
+static void page_push_local_free_to_heap(page_t* page)
+{
+    // Push the page free list as the fast track list of free blocks for heap
+    page->heap->local_free[page->size_class]  = page->local_free;
+    page->block_used                         += page->local_free_count;
+    page->local_free                          = 0;
+    page->local_free_count                    = 0;
 }
 
-static NOINLINE void*
-page_initialize_blocks(page_t* page) {
-	rpmalloc_assert(page->block_initialized < page->block_count, "Block initialization internal failure");
-	block_t* block = page_block(page, page->block_initialized);
-	++page->block_initialized;
-	++page->block_used;
+static NOINLINE void* page_initialize_blocks(page_t* page)
+{
+    rpmalloc_assert(page->block_initialized < page->block_count, "Block initialization internal failure");
+    block_t* block = page_block(page, page->block_initialized);
+    ++page->block_initialized;
+    ++page->block_used;
 
-	if ((page->page_type == PAGE_SMALL) && (page->block_size < (os_page_size >> 1))) {
-		// Link up until next memory page in free list
-		void* memory_page_start = (void*)((uintptr_t)block & ~(uintptr_t)(os_page_size - 1));
-		void* memory_page_next = pointer_offset(memory_page_start, os_page_size);
-		block_t* free_block = pointer_offset(block, page->block_size);
-		block_t* first_block = free_block;
-		block_t* last_block = free_block;
-		uint32_t list_count = 0;
-		uint32_t max_list_count = page->block_count - page->block_initialized;
-		while (((void*)free_block < memory_page_next) && (list_count < max_list_count)) {
-			last_block = free_block;
-			free_block->next = pointer_offset(free_block, page->block_size);
-			free_block = free_block->next;
-			++list_count;
-		}
-		if (list_count) {
-			last_block->next = 0;
-			page->local_free = first_block;
-			page->block_initialized += list_count;
-			page->local_free_count = list_count;
-		}
-	}
+    if ((page->page_type == PAGE_SMALL) && (page->block_size < (os_page_size >> 1)))
+    {
+        // Link up until next memory page in free list
+        void*    memory_page_start = (void*)((uintptr_t)block & ~(uintptr_t)(os_page_size - 1));
+        void*    memory_page_next  = pointer_offset(memory_page_start, os_page_size);
+        block_t* free_block        = pointer_offset(block, page->block_size);
+        block_t* first_block       = free_block;
+        block_t* last_block        = free_block;
+        uint32_t list_count        = 0;
+        uint32_t max_list_count    = page->block_count - page->block_initialized;
+        while (((void*)free_block < memory_page_next) && (list_count < max_list_count))
+        {
+            last_block       = free_block;
+            free_block->next = pointer_offset(free_block, page->block_size);
+            free_block       = free_block->next;
+            ++list_count;
+        }
+        if (list_count)
+        {
+            last_block->next         = 0;
+            page->local_free         = first_block;
+            page->block_initialized += list_count;
+            page->local_free_count   = list_count;
+        }
+    }
 
-	return block;
+    return block;
 }
 
-static inline RPMALLOC_ALLOCATOR void*
-page_allocate_block(page_t* page, unsigned int zero) {
-	unsigned int is_zero = 0;
-	block_t* block = (page->local_free != 0) ? page_get_local_free_block(page) : 0;
-	if (UNEXPECTED(block == 0)) {
-		block = page_initialize_blocks(page);
-		is_zero = page->is_zero;
-	}
+static inline RPMALLOC_ALLOCATOR void* page_allocate_block(page_t* page, unsigned int zero)
+{
+    unsigned int is_zero = 0;
+    block_t*     block   = (page->local_free != 0) ? page_get_local_free_block(page) : 0;
+    if (UNEXPECTED(block == 0))
+    {
+        block   = page_initialize_blocks(page);
+        is_zero = page->is_zero;
+    }
 
-	rpmalloc_assert(page->block_used <= page->block_count, "Page block use counter out of sync");
-	if (page->local_free && !page->heap->local_free[page->size_class])
-		page_push_local_free_to_heap(page);
+    rpmalloc_assert(page->block_used <= page->block_count, "Page block use counter out of sync");
+    if (page->local_free && !page->heap->local_free[page->size_class])
+        page_push_local_free_to_heap(page);
 
-	if (page->block_used == page->block_count) {
-		// Page is now fully utilized
-		rpmalloc_assert(!page->is_full, "Page block use counter out of sync with full flag");
-		page_available_to_full(page);
-	}
+    if (page->block_used == page->block_count)
+    {
+        // Page is now fully utilized
+        rpmalloc_assert(!page->is_full, "Page block use counter out of sync with full flag");
+        page_available_to_full(page);
+    }
 
-	if (zero) {
-		if (!is_zero)
-			memset(block, 0, page->block_size);
-		else
-			*(uintptr_t*)block = 0;
-	}
+    if (zero)
+    {
+        if (!is_zero)
+            memset(block, 0, page->block_size);
+        else
+            *(uintptr_t*)block = 0;
+    }
 
-	return block;
+    return block;
 }
 
 ////////////
@@ -1121,48 +1174,48 @@ page_allocate_block(page_t* page, unsigned int zero) {
 ///
 //////
 
-
-
-static inline page_t*
-span_get_page_from_block(span_t* span, void* block) {
-	return (page_t*)((uintptr_t)block & span->page_address_mask);
+static inline page_t* span_get_page_from_block(span_t* span, void* block)
+{
+    return (page_t*)((uintptr_t)block & span->page_address_mask);
 }
 
 //! Find or allocate a page from the given span
-static inline page_t*
-span_allocate_page(span_t* span) {
-	// Allocate path, initialize a new chunk of memory for a page in the given span
-	rpmalloc_assert(span->page_initialized < span->page_count, "Page initialization internal failure");
-	heap_t* heap = span->heap;
-	page_t* page = pointer_offset(span, span->page_size * span->page_initialized);
+static inline page_t* span_allocate_page(span_t* span)
+{
+    // Allocate path, initialize a new chunk of memory for a page in the given span
+    rpmalloc_assert(span->page_initialized < span->page_count, "Page initialization internal failure");
+    heap_t* heap = span->heap;
+    page_t* page = pointer_offset(span, span->page_size * span->page_initialized);
 
-	// Reserve-only spans commit later pages on demand; fully committed spans are already
-	// committed from the map and must not be committed per page
-	if (span->page_initialized && span->page.commit_on_demand) {
-		if (os_mcommit(page, span->page_size) != 0)
-			return 0;
+    // Reserve-only spans commit later pages on demand; fully committed spans are already
+    // committed from the map and must not be committed per page
+    if (span->page_initialized && span->page.commit_on_demand)
+    {
+        if (os_mcommit(page, span->page_size) != 0)
+            return 0;
 #if RPMALLOC_HEAP_STATISTICS
-		heap->stats.committed_size += span->page_size;
+        heap->stats.committed_size += span->page_size;
 #endif
-	}
-	++span->page_initialized;
+    }
+    ++span->page_initialized;
 
-	page->page_type = span->page_type;
-	page->commit_on_demand = span->page.commit_on_demand;
-	page->commit_prefix_shift = span->page.commit_prefix_shift;
-	page->is_zero = 1;
-	page->heap = heap;
+    page->page_type           = span->page_type;
+    page->commit_on_demand    = span->page.commit_on_demand;
+    page->commit_prefix_shift = span->page.commit_prefix_shift;
+    page->is_zero             = 1;
+    page->heap                = heap;
 
-	if (span->page_initialized == span->page_count) {
-		// Span fully utilized
-		rpmalloc_assert(span == heap->span_partial[span->page_type], "Span partial tracking out of sync");
-		heap->span_partial[span->page_type] = 0;
+    if (span->page_initialized == span->page_count)
+    {
+        // Span fully utilized
+        rpmalloc_assert(span == heap->span_partial[span->page_type], "Span partial tracking out of sync");
+        heap->span_partial[span->page_type] = 0;
 
-		span->next = heap->span_used[span->page_type];
-		heap->span_used[span->page_type] = span;
-	}
+        span->next                       = heap->span_used[span->page_type];
+        heap->span_used[span->page_type] = span;
+    }
 
-	return page;
+    return page;
 }
 
 //! Cache recently freed huge block mappings for reuse instead of paying a
@@ -1189,149 +1242,165 @@ span_allocate_page(span_t* span) {
 #if HUGE_CACHE_SLOT_COUNT
 
 //! Coarse monotonic time in milliseconds (no syscall on Linux/vDSO)
-static inline uint64_t
-monotonic_time_ms(void) {
+static inline uint64_t monotonic_time_ms(void)
+{
 #if PLATFORM_WINDOWS
-	return (uint64_t)GetTickCount64();
+    return (uint64_t)GetTickCount64();
 #else
-	struct timespec ts;
+    struct timespec ts;
 #if defined(CLOCK_MONOTONIC_COARSE)
-	clock_gettime(CLOCK_MONOTONIC_COARSE, &ts);
+    clock_gettime(CLOCK_MONOTONIC_COARSE, &ts);
 #else
-	clock_gettime(CLOCK_MONOTONIC, &ts);
+    clock_gettime(CLOCK_MONOTONIC, &ts);
 #endif
-	return ((uint64_t)ts.tv_sec * 1000ULL) + ((uint64_t)ts.tv_nsec / 1000000ULL);
+    return ((uint64_t)ts.tv_sec * 1000ULL) + ((uint64_t)ts.tv_nsec / 1000000ULL);
 #endif
 }
 
-typedef struct huge_cache_t {
-	//! Committed bytes currently cached
-	size_t committed;
-	//! Cached mappings with their free timestamp
-	struct {
-		span_t* span;
-		uint64_t free_ms;
-	} slot[HUGE_CACHE_SLOT_COUNT];
+typedef struct huge_cache_t
+{
+    //! Committed bytes currently cached
+    size_t committed;
+    //! Cached mappings with their free timestamp
+    struct
+    {
+        span_t*  span;
+        uint64_t free_ms;
+    } slot[HUGE_CACHE_SLOT_COUNT];
 } huge_cache_t;
 
 static huge_cache_t global_huge_cache;
 
-static void
-huge_cache_purge_aged(uint64_t now) {
-	span_t* purge[HUGE_CACHE_SLOT_COUNT];
-	uint32_t purge_count = 0;
-	for (uint32_t islot = 0; islot < HUGE_CACHE_SLOT_COUNT; ++islot) {
-		span_t* span = global_huge_cache.slot[islot].span;
-		if (span && ((now - global_huge_cache.slot[islot].free_ms) >= HUGE_CACHE_EPOCH_MS)) {
-			global_huge_cache.committed -= (size_t)span->page_count * span->page_size;
-			global_huge_cache.slot[islot].span = 0;
-			purge[purge_count++] = span;
-		}
-	}
-	for (uint32_t ispan = 0; ispan < purge_count; ++ispan)
-		os_munmap(purge[ispan], purge[ispan]->offset, purge[ispan]->mapped_size);
+static void huge_cache_purge_aged(uint64_t now)
+{
+    span_t*  purge[HUGE_CACHE_SLOT_COUNT];
+    uint32_t purge_count = 0;
+    for (uint32_t islot = 0; islot < HUGE_CACHE_SLOT_COUNT; ++islot)
+    {
+        span_t* span = global_huge_cache.slot[islot].span;
+        if (span && ((now - global_huge_cache.slot[islot].free_ms) >= HUGE_CACHE_EPOCH_MS))
+        {
+            global_huge_cache.committed        -= (size_t)span->page_count * span->page_size;
+            global_huge_cache.slot[islot].span  = 0;
+            purge[purge_count++]                = span;
+        }
+    }
+    for (uint32_t ispan = 0; ispan < purge_count; ++ispan)
+        os_munmap(purge[ispan], purge[ispan]->offset, purge[ispan]->mapped_size);
 }
 
-static void
-huge_cache_flush(void) {
-	span_t* purge[HUGE_CACHE_SLOT_COUNT];
-	uint32_t purge_count = 0;
-	for (uint32_t islot = 0; islot < HUGE_CACHE_SLOT_COUNT; ++islot) {
-		span_t* span = global_huge_cache.slot[islot].span;
-		if (span) {
-			global_huge_cache.committed -= (size_t)span->page_count * span->page_size;
-			global_huge_cache.slot[islot].span = 0;
-			purge[purge_count++] = span;
-		}
-	}
-	for (uint32_t ispan = 0; ispan < purge_count; ++ispan)
-		os_munmap(purge[ispan], purge[ispan]->offset, purge[ispan]->mapped_size);
+static void huge_cache_flush(void)
+{
+    span_t*  purge[HUGE_CACHE_SLOT_COUNT];
+    uint32_t purge_count = 0;
+    for (uint32_t islot = 0; islot < HUGE_CACHE_SLOT_COUNT; ++islot)
+    {
+        span_t* span = global_huge_cache.slot[islot].span;
+        if (span)
+        {
+            global_huge_cache.committed        -= (size_t)span->page_count * span->page_size;
+            global_huge_cache.slot[islot].span  = 0;
+            purge[purge_count++]                = span;
+        }
+    }
+    for (uint32_t ispan = 0; ispan < purge_count; ++ispan)
+        os_munmap(purge[ispan], purge[ispan]->offset, purge[ispan]->mapped_size);
 }
 
-static int
-huge_cache_push(span_t* span) {
-	size_t committed_size = (size_t)span->page_count * span->page_size;
-	if (committed_size > HUGE_CACHE_ENTRY_LIMIT)
-		return 0;
-	uint64_t now = monotonic_time_ms();
-	huge_cache_purge_aged(now);
-	int cached = 0;
-	if (global_huge_cache.committed + committed_size <= HUGE_CACHE_COMMITTED_LIMIT) {
-		for (uint32_t islot = 0; islot < HUGE_CACHE_SLOT_COUNT; ++islot) {
-			if (!global_huge_cache.slot[islot].span) {
-				global_huge_cache.slot[islot].span = span;
-				global_huge_cache.slot[islot].free_ms = now;
-				global_huge_cache.committed += committed_size;
-				cached = 1;
-				break;
-			}
-		}
-	}
-	return cached;
+static int huge_cache_push(span_t* span)
+{
+    size_t committed_size = (size_t)span->page_count * span->page_size;
+    if (committed_size > HUGE_CACHE_ENTRY_LIMIT)
+        return 0;
+    uint64_t now = monotonic_time_ms();
+    huge_cache_purge_aged(now);
+    int cached = 0;
+    if (global_huge_cache.committed + committed_size <= HUGE_CACHE_COMMITTED_LIMIT)
+    {
+        for (uint32_t islot = 0; islot < HUGE_CACHE_SLOT_COUNT; ++islot)
+        {
+            if (!global_huge_cache.slot[islot].span)
+            {
+                global_huge_cache.slot[islot].span     = span;
+                global_huge_cache.slot[islot].free_ms  = now;
+                global_huge_cache.committed           += committed_size;
+                cached                                 = 1;
+                break;
+            }
+        }
+    }
+    return cached;
 }
 
-static span_t*
-huge_cache_pop(size_t alloc_size) {
-	int empty = 1;
-	for (uint32_t islot = 0; islot < HUGE_CACHE_SLOT_COUNT; ++islot) {
-		if (global_huge_cache.slot[islot].span) {
-			empty = 0;
-			break;
-		}
-	}
-	if (empty)
-		return 0;
-	size_t size_limit = alloc_size + (alloc_size >> 2);
-	span_t* best = 0;
-	size_t best_size = 0;
-	uint32_t best_slot = 0;
-	for (uint32_t islot = 0; islot < HUGE_CACHE_SLOT_COUNT; ++islot) {
-		span_t* span = global_huge_cache.slot[islot].span;
-		if (!span)
-			continue;
-		size_t committed_size = (size_t)span->page_count * span->page_size;
-		if ((committed_size >= alloc_size) && (committed_size <= size_limit) &&
-		    (!best || (committed_size < best_size))) {
-			best = span;
-			best_size = committed_size;
-			best_slot = islot;
-		}
-	}
-	if (best) {
-		global_huge_cache.slot[best_slot].span = 0;
-		global_huge_cache.committed -= best_size;
-	}
-	return best;
+static span_t* huge_cache_pop(size_t alloc_size)
+{
+    int empty = 1;
+    for (uint32_t islot = 0; islot < HUGE_CACHE_SLOT_COUNT; ++islot)
+    {
+        if (global_huge_cache.slot[islot].span)
+        {
+            empty = 0;
+            break;
+        }
+    }
+    if (empty)
+        return 0;
+    size_t   size_limit = alloc_size + (alloc_size >> 2);
+    span_t*  best       = 0;
+    size_t   best_size  = 0;
+    uint32_t best_slot  = 0;
+    for (uint32_t islot = 0; islot < HUGE_CACHE_SLOT_COUNT; ++islot)
+    {
+        span_t* span = global_huge_cache.slot[islot].span;
+        if (!span)
+            continue;
+        size_t committed_size = (size_t)span->page_count * span->page_size;
+        if ((committed_size >= alloc_size) && (committed_size <= size_limit) && (!best || (committed_size < best_size)))
+        {
+            best      = span;
+            best_size = committed_size;
+            best_slot = islot;
+        }
+    }
+    if (best)
+    {
+        global_huge_cache.slot[best_slot].span  = 0;
+        global_huge_cache.committed            -= best_size;
+    }
+    return best;
 }
 
 #endif
 
-static NOINLINE void
-span_deallocate_block(span_t* span, page_t* page, void* block) {
-	if (UNEXPECTED(page->page_type == PAGE_HUGE)) {
+static NOINLINE void span_deallocate_block(span_t* span, page_t* page, void* block)
+{
+    if (UNEXPECTED(page->page_type == PAGE_HUGE))
+    {
 #if ENABLE_STATISTICS
-		statistics_sub_saturating(&global_statistics.huge_alloc, (size_t)span->page_count * span->page_size);
+        statistics_sub_saturating(&global_statistics.huge_alloc, (size_t)span->page_count * span->page_size);
 #endif
 #if RPMALLOC_HEAP_STATISTICS
-		if (span->heap) {
-			span->heap->stats.mapped_size -= span->mapped_size;
-			span->heap->stats.committed_size -= span->page_count * span->page_size;
-		}
+        if (span->heap)
+        {
+            span->heap->stats.mapped_size    -= span->mapped_size;
+            span->heap->stats.committed_size -= span->page_count * span->page_size;
+        }
 #endif
 #if HUGE_CACHE_SLOT_COUNT
-		if (huge_cache_push(span))
-			return;
+        if (huge_cache_push(span))
+            return;
 #endif
-		os_munmap(span, span->offset, span->mapped_size);
-		return;
-	}
+        os_munmap(span, span->offset, span->mapped_size);
+        return;
+    }
 
-	if (page->has_aligned_block) {
-		// Realign pointer to block start
-		block = page_block_realign(page, block);
-	}
+    if (page->has_aligned_block)
+    {
+        // Realign pointer to block start
+        block = page_block_realign(page, block);
+    }
 
-	page_put_local_free_block(page, block);
+    page_put_local_free_block(page, block);
 }
 
 ////////////
@@ -1340,47 +1409,51 @@ span_deallocate_block(span_t* span, page_t* page, void* block) {
 ///
 //////
 
-static inline span_t*
-block_get_span(block_t* block) {
-	return (span_t*)((uintptr_t)block & SPAN_MASK);
-}
+static inline span_t* block_get_span(block_t* block) { return (span_t*)((uintptr_t)block & SPAN_MASK); }
 
-static inline void
-block_deallocate(block_t* block) {
-	span_t* span = (span_t*)((uintptr_t)block & SPAN_MASK);
-	page_t* page = span_get_page_from_block(span, block);
+static inline void block_deallocate(block_t* block)
+{
+    span_t* span = (span_t*)((uintptr_t)block & SPAN_MASK);
+    page_t* page = span_get_page_from_block(span, block);
 
 #if RPMALLOC_HEAP_STATISTICS
-	heap_t* heap = span->heap;
-	if (heap) {
-		if (span->page_type <= PAGE_LARGE)
-			heap->stats.allocated_size -= page->block_size;
-		else
-			heap->stats.allocated_size -= ((size_t)span->page_size * (size_t)span->page_count);
-	}
+    heap_t* heap = span->heap;
+    if (heap)
+    {
+        if (span->page_type <= PAGE_LARGE)
+            heap->stats.allocated_size -= page->block_size;
+        else
+            heap->stats.allocated_size -= ((size_t)span->page_size * (size_t)span->page_count);
+    }
 #endif
 
-	if (EXPECTED(page->generic_free == 0)) {
-		block->next = page->local_free;
-		page->local_free = block;
-		++page->local_free_count;
-		if (UNEXPECTED(--page->block_used == 0))
-			page_available_to_free(page);
-	} else {
-		span_deallocate_block(span, page, block);
-	}
+    if (EXPECTED(page->generic_free == 0))
+    {
+        block->next      = page->local_free;
+        page->local_free = block;
+        ++page->local_free_count;
+        if (UNEXPECTED(--page->block_used == 0))
+            page_available_to_free(page);
+    }
+    else
+    {
+        span_deallocate_block(span, page, block);
+    }
 }
 
-static inline size_t
-block_usable_size(block_t* block) {
-	span_t* span = (span_t*)((uintptr_t)block & SPAN_MASK);
-	if (EXPECTED(span->page_type <= PAGE_LARGE)) {
-		page_t* page = span_get_page_from_block(span, block);
-		void* blocks_start = pointer_offset(page, PAGE_HEADER_SIZE);
-		return page->block_size - ((size_t)pointer_diff(block, blocks_start) % page->block_size);
-	} else {
-		return ((size_t)span->page_size * (size_t)span->page_count) - (size_t)pointer_diff(block, span);
-	}
+static inline size_t block_usable_size(block_t* block)
+{
+    span_t* span = (span_t*)((uintptr_t)block & SPAN_MASK);
+    if (EXPECTED(span->page_type <= PAGE_LARGE))
+    {
+        page_t* page         = span_get_page_from_block(span, block);
+        void*   blocks_start = pointer_offset(page, PAGE_HEADER_SIZE);
+        return page->block_size - ((size_t)pointer_diff(block, blocks_start) % page->block_size);
+    }
+    else
+    {
+        return ((size_t)span->page_size * (size_t)span->page_count) - (size_t)pointer_diff(block, span);
+    }
 }
 
 ////////////
@@ -1389,486 +1462,539 @@ block_usable_size(block_t* block) {
 ///
 //////
 
-static heap_t*
-heap_new(void) {
-	// Detect OS page size once
-	if (!os_page_size) {
+static heap_t* heap_new(void)
+{
+    // Detect OS page size once
+    if (!os_page_size)
+    {
 #if PLATFORM_WINDOWS
-		SYSTEM_INFO system_info;
-		memset(&system_info, 0, sizeof(system_info));
-		GetSystemInfo(&system_info);
-		os_map_granularity = system_info.dwAllocationGranularity;
-		os_virtualalloc2 = 0;
-		{
-			HMODULE kernelbase = GetModuleHandleW(L"kernelbase.dll");
-			if (kernelbase)
-				os_virtualalloc2 = (virtualalloc2_fn)(void (*)(void))GetProcAddress(kernelbase, "VirtualAlloc2");
-		}
-		os_page_size = system_info.dwPageSize;
+        SYSTEM_INFO system_info;
+        memset(&system_info, 0, sizeof(system_info));
+        GetSystemInfo(&system_info);
+        os_map_granularity = system_info.dwAllocationGranularity;
+        os_virtualalloc2   = 0;
+        {
+            HMODULE kernelbase = GetModuleHandleW(L"kernelbase.dll");
+            if (kernelbase)
+                os_virtualalloc2 = (virtualalloc2_fn)(void (*)(void))GetProcAddress(kernelbase, "VirtualAlloc2");
+        }
+        os_page_size = system_info.dwPageSize;
 #else
-		os_map_granularity = (size_t)sysconf(_SC_PAGESIZE);
-		os_page_size = os_map_granularity;
+        os_map_granularity = (size_t)sysconf(_SC_PAGESIZE);
+        os_page_size       = os_map_granularity;
 #endif
-	}
+    }
 
-	// Configure decommit thresholds
-	const uint32_t page_free_overflow_default[4] = {16, 8, 4, 2};
-	const uint32_t builtin_page_size[4] = {SMALL_PAGE_SIZE, MEDIUM_SMALL_PAGE_SIZE, MEDIUM_LARGE_PAGE_SIZE,
-	                                       LARGE_PAGE_SIZE};
-	for (unsigned int itype = 0; itype < 4; ++itype) {
-		int page_can_decommit = ((size_t)builtin_page_size[itype] > os_page_size);
-		global_page_free_overflow[itype] = page_can_decommit ? page_free_overflow_default[itype] : 0xFFFFFFFFU;
-	}
+    // Configure decommit thresholds
+    const uint32_t page_free_overflow_default[4] = {16, 8, 4, 2};
+    const uint32_t builtin_page_size[4] =
+        {SMALL_PAGE_SIZE, MEDIUM_SMALL_PAGE_SIZE, MEDIUM_LARGE_PAGE_SIZE, LARGE_PAGE_SIZE};
+    for (unsigned int itype = 0; itype < 4; ++itype)
+    {
+        int page_can_decommit            = ((size_t)builtin_page_size[itype] > os_page_size);
+        global_page_free_overflow[itype] = page_can_decommit ? page_free_overflow_default[itype] : 0xFFFFFFFFU;
+    }
 
-	size_t heap_size = get_page_aligned_size(sizeof(heap_t), os_page_size);
-	size_t offset = 0;
-	size_t mapped_size = 0;
-	void* block = os_mmap(heap_size, 0, &offset, &mapped_size);
-	if (!block)
-		return 0;
-	if (os_commit_on_demand() && (os_mcommit(block, heap_size) != 0)) {
-		os_munmap(block, offset, mapped_size);
-		return 0;
-	}
-	heap_t* heap = (heap_t*)block;
-	memset(heap, 0, sizeof(heap_t));
-	heap->offset = (uint32_t)offset;
-	heap->mapped_size = mapped_size;
+    size_t heap_size   = get_page_aligned_size(sizeof(heap_t), os_page_size);
+    size_t offset      = 0;
+    size_t mapped_size = 0;
+    void*  block       = os_mmap(heap_size, 0, &offset, &mapped_size);
+    if (!block)
+        return 0;
+    if (os_commit_on_demand() && (os_mcommit(block, heap_size) != 0))
+    {
+        os_munmap(block, offset, mapped_size);
+        return 0;
+    }
+    heap_t* heap = (heap_t*)block;
+    memset(heap, 0, sizeof(heap_t));
+    heap->offset      = (uint32_t)offset;
+    heap->mapped_size = mapped_size;
 #if ENABLE_STATISTICS
-	atomic_fetch_add_explicit(&global_statistics.heap_count, 1, memory_order_relaxed);
+    atomic_fetch_add_explicit(&global_statistics.heap_count, 1, memory_order_relaxed);
 #endif
-	return heap;
+    return heap;
 }
 
-static void
-heap_unmap(heap_t* heap) {
-	os_munmap(heap, heap->offset, heap->mapped_size);
+static void heap_unmap(heap_t* heap) { os_munmap(heap, heap->offset, heap->mapped_size); }
+
+static void heap_page_free_decommit(heap_t* heap, uint32_t page_type, uint32_t page_retain_count)
+{
+    page_t* page = heap->page_free[page_type];
+    while (page && page_retain_count)
+    {
+        page = page->next;
+        --page_retain_count;
+    }
+    while (page && (page->is_decommitted == 0))
+    {
+        page_decommit_memory_pages(page);
+        // Decommit can be refused (decommit disabled, page type not larger than the
+        // configured page size, or kernel rejecting decommit of huge page mappings),
+        // in which case remaining pages cannot be decommitted either
+        if (page->is_decommitted == 0)
+            break;
+        --heap->page_free_commit_count[page_type];
+        page = page->next;
+    }
 }
 
-static void
-heap_page_free_decommit(heap_t* heap, uint32_t page_type, uint32_t page_retain_count) {
-	page_t* page = heap->page_free[page_type];
-	while (page && page_retain_count) {
-		page = page->next;
-		--page_retain_count;
-	}
-	while (page && (page->is_decommitted == 0)) {
-		page_decommit_memory_pages(page);
-		// Decommit can be refused (decommit disabled, page type not larger than the
-		// configured page size, or kernel rejecting decommit of huge page mappings),
-		// in which case remaining pages cannot be decommitted either
-		if (page->is_decommitted == 0)
-			break;
-		--heap->page_free_commit_count[page_type];
-		page = page->next;
-	}
-}
-
-static inline int
-heap_make_free_page_available(heap_t* heap, uint32_t size_class, page_t* page) {
-	page->size_class = size_class;
-	page->block_size = global_size_class[size_class].block_size;
-	page->block_count = global_size_class[size_class].block_count;
-	page->block_used = 0;
-	page->block_initialized = 0;
-	page->local_free = 0;
-	page->local_free_count = 0;
-	page->is_full = 0;
-	page->is_free = 0;
-	page->has_aligned_block = 0;
-	page->generic_free = 0;
-	page->heap = heap;
-	page_t* head = heap->page_available[size_class];
-	page->next = head;
-	page->prev = 0;
-	if (head)
-		head->prev = page;
-	heap->page_available[size_class] = page;
-	if (page->is_decommitted != 0)
-		return page_commit_memory_pages(page);
-	return 0;
+static inline int heap_make_free_page_available(heap_t* heap, uint32_t size_class, page_t* page)
+{
+    page->size_class        = size_class;
+    page->block_size        = global_size_class[size_class].block_size;
+    page->block_count       = global_size_class[size_class].block_count;
+    page->block_used        = 0;
+    page->block_initialized = 0;
+    page->local_free        = 0;
+    page->local_free_count  = 0;
+    page->is_full           = 0;
+    page->is_free           = 0;
+    page->has_aligned_block = 0;
+    page->generic_free      = 0;
+    page->heap              = heap;
+    page_t* head            = heap->page_available[size_class];
+    page->next              = head;
+    page->prev              = 0;
+    if (head)
+        head->prev = page;
+    heap->page_available[size_class] = page;
+    if (page->is_decommitted != 0)
+        return page_commit_memory_pages(page);
+    return 0;
 }
 
 //! Find or allocate a span for the given page type with the given size class
-static inline span_t*
-heap_get_span(heap_t* heap, page_type_t page_type) {
-	// Fast path, available span for given page type
-	if (EXPECTED(heap->span_partial[page_type] != 0))
-		return heap->span_partial[page_type];
+static inline span_t* heap_get_span(heap_t* heap, page_type_t page_type)
+{
+    // Fast path, available span for given page type
+    if (EXPECTED(heap->span_partial[page_type] != 0))
+        return heap->span_partial[page_type];
 
-	// Fallback path, map more memory
-	size_t offset = 0;
-	size_t mapped_size = 0;
-	span_t* span = os_mmap(SPAN_SIZE, SPAN_SIZE, &offset, &mapped_size);
+    // Fallback path, map more memory
+    size_t  offset      = 0;
+    size_t  mapped_size = 0;
+    span_t* span        = os_mmap(SPAN_SIZE, SPAN_SIZE, &offset, &mapped_size);
 #if RPMALLOC_HEAP_STATISTICS
-	heap->stats.mapped_size += mapped_size;
+    heap->stats.mapped_size += mapped_size;
 #endif
-	if (EXPECTED(span != 0)) {
-		uint32_t page_count = 0;
-		uint32_t page_size = 0;
-		uintptr_t page_address_mask = 0;
-		if (page_type == PAGE_SMALL) {
-			page_count = SPAN_SIZE / SMALL_PAGE_SIZE;
-			page_size = SMALL_PAGE_SIZE;
-			page_address_mask = SMALL_PAGE_MASK;
-		} else if (page_type == PAGE_MEDIUM_SMALL) {
-			page_count = SPAN_SIZE / MEDIUM_SMALL_PAGE_SIZE;
-			page_size = MEDIUM_SMALL_PAGE_SIZE;
-			page_address_mask = MEDIUM_SMALL_PAGE_MASK;
-		} else if (page_type == PAGE_MEDIUM_LARGE) {
-			page_count = SPAN_SIZE / MEDIUM_LARGE_PAGE_SIZE;
-			page_size = MEDIUM_LARGE_PAGE_SIZE;
-			page_address_mask = MEDIUM_LARGE_PAGE_MASK;
-		} else {
-			page_count = SPAN_SIZE / LARGE_PAGE_SIZE;
-			page_size = LARGE_PAGE_SIZE;
-			page_address_mask = LARGE_PAGE_MASK;
-		}
-		// Commit the first page for reserve-only spans (fully committed spans commit nothing
-		// here); record the commit model on the span only after its header is committed
-		int commit_on_demand = os_commit_on_demand();
-		if (commit_on_demand) {
-			if (os_mcommit(span, page_size) != 0) {
-				os_munmap(span, offset, mapped_size);
-				return 0;
-			}
-		}
-		span->page.commit_on_demand = (uint32_t)commit_on_demand;
-		uint32_t commit_prefix_shift = 0;
-		while (((size_t)1 << commit_prefix_shift) < os_page_size)
-			++commit_prefix_shift;
-		span->page.commit_prefix_shift = commit_prefix_shift;
+    if (EXPECTED(span != 0))
+    {
+        uint32_t  page_count        = 0;
+        uint32_t  page_size         = 0;
+        uintptr_t page_address_mask = 0;
+        if (page_type == PAGE_SMALL)
+        {
+            page_count        = SPAN_SIZE / SMALL_PAGE_SIZE;
+            page_size         = SMALL_PAGE_SIZE;
+            page_address_mask = SMALL_PAGE_MASK;
+        }
+        else if (page_type == PAGE_MEDIUM_SMALL)
+        {
+            page_count        = SPAN_SIZE / MEDIUM_SMALL_PAGE_SIZE;
+            page_size         = MEDIUM_SMALL_PAGE_SIZE;
+            page_address_mask = MEDIUM_SMALL_PAGE_MASK;
+        }
+        else if (page_type == PAGE_MEDIUM_LARGE)
+        {
+            page_count        = SPAN_SIZE / MEDIUM_LARGE_PAGE_SIZE;
+            page_size         = MEDIUM_LARGE_PAGE_SIZE;
+            page_address_mask = MEDIUM_LARGE_PAGE_MASK;
+        }
+        else
+        {
+            page_count        = SPAN_SIZE / LARGE_PAGE_SIZE;
+            page_size         = LARGE_PAGE_SIZE;
+            page_address_mask = LARGE_PAGE_MASK;
+        }
+        // Commit the first page for reserve-only spans (fully committed spans commit nothing
+        // here); record the commit model on the span only after its header is committed
+        int commit_on_demand = os_commit_on_demand();
+        if (commit_on_demand)
+        {
+            if (os_mcommit(span, page_size) != 0)
+            {
+                os_munmap(span, offset, mapped_size);
+                return 0;
+            }
+        }
+        span->page.commit_on_demand  = (uint32_t)commit_on_demand;
+        uint32_t commit_prefix_shift = 0;
+        while (((size_t)1 << commit_prefix_shift) < os_page_size)
+            ++commit_prefix_shift;
+        span->page.commit_prefix_shift = commit_prefix_shift;
 #if RPMALLOC_HEAP_STATISTICS
-		heap->stats.committed_size += page_size;
+        heap->stats.committed_size += page_size;
 #endif
-		span->heap = heap;
-		span->page_type = page_type;
-		span->page_count = page_count;
-		span->page_size = page_size;
-		span->page_address_mask = page_address_mask;
-		span->offset = (uint32_t)offset;
-		span->mapped_size = mapped_size;
+        span->heap              = heap;
+        span->page_type         = page_type;
+        span->page_count        = page_count;
+        span->page_size         = page_size;
+        span->page_address_mask = page_address_mask;
+        span->offset            = (uint32_t)offset;
+        span->mapped_size       = mapped_size;
 
-		heap->span_partial[page_type] = span;
-	}
+        heap->span_partial[page_type] = span;
+    }
 
-	return span;
+    return span;
 }
 
-static page_t*
-heap_get_page_generic(heap_t* heap, uint32_t size_class) {
-	page_type_t page_type = get_page_type(size_class);
+static page_t* heap_get_page_generic(heap_t* heap, uint32_t size_class)
+{
+    page_type_t page_type = get_page_type(size_class);
 
-	// Check if there is a free page
-	page_t* page = heap->page_free[page_type];
-	if (EXPECTED(page != 0)) {
-		heap->page_free[page_type] = page->next;
-		if (page->is_decommitted == 0) {
-			rpmalloc_assert(heap->page_free_commit_count[page_type] > 0, "Free committed page count out of sync");
-			--heap->page_free_commit_count[page_type];
-		}
-		if (heap_make_free_page_available(heap, size_class, page) != 0)
-			return 0;
-		return page;
-	}
-	rpmalloc_assert(heap->page_free_commit_count[page_type] == 0, "Free committed page count out of sync");
+    // Check if there is a free page
+    page_t* page = heap->page_free[page_type];
+    if (EXPECTED(page != 0))
+    {
+        heap->page_free[page_type] = page->next;
+        if (page->is_decommitted == 0)
+        {
+            rpmalloc_assert(heap->page_free_commit_count[page_type] > 0, "Free committed page count out of sync");
+            --heap->page_free_commit_count[page_type];
+        }
+        if (heap_make_free_page_available(heap, size_class, page) != 0)
+            return 0;
+        return page;
+    }
+    rpmalloc_assert(heap->page_free_commit_count[page_type] == 0, "Free committed page count out of sync");
 
-	// Fallback path, find or allocate span for given size class
-	span_t* span = heap_get_span(heap, page_type);
-	if (EXPECTED(span != 0)) {
-		page = span_allocate_page(span);
-		if (heap_make_free_page_available(page->heap, size_class, page) != 0)
-			return 0;
-	}
+    // Fallback path, find or allocate span for given size class
+    span_t* span = heap_get_span(heap, page_type);
+    if (EXPECTED(span != 0))
+    {
+        page = span_allocate_page(span);
+        if (heap_make_free_page_available(page->heap, size_class, page) != 0)
+            return 0;
+    }
 
-	return page;
+    return page;
 }
 
 //! Find or allocate a page for the given size class
-static page_t*
-heap_get_page(heap_t* heap, uint32_t size_class) {
-	// Fast path, available page for given size class
-	page_t* page = heap->page_available[size_class];
-	if (EXPECTED(page != 0))
-		return page;
-	return heap_get_page_generic(heap, size_class);
+static page_t* heap_get_page(heap_t* heap, uint32_t size_class)
+{
+    // Fast path, available page for given size class
+    page_t* page = heap->page_available[size_class];
+    if (EXPECTED(page != 0))
+        return page;
+    return heap_get_page_generic(heap, size_class);
 }
 
 //! Pop a block from the heap local free list
-static inline RPMALLOC_ALLOCATOR void*
-heap_pop_local_free(heap_t* heap, uint32_t size_class) {
-	block_t** free_list = heap->local_free + size_class;
-	block_t* block = *free_list;
-	if (EXPECTED(block != 0))
-		*free_list = block->next;
-	return block;
+static inline RPMALLOC_ALLOCATOR void* heap_pop_local_free(heap_t* heap, uint32_t size_class)
+{
+    block_t** free_list = heap->local_free + size_class;
+    block_t*  block     = *free_list;
+    if (EXPECTED(block != 0))
+        *free_list = block->next;
+    return block;
 }
 
 //! Generic allocation path from heap pages, spans or new mapping
 static NOINLINE RPMALLOC_ALLOCATOR void*
-heap_allocate_block_small_to_large(heap_t* heap, uint32_t size_class, unsigned int zero) {
-	page_t* page = heap_get_page(heap, size_class);
-	if (EXPECTED(page != 0))
-		return page_allocate_block(page, zero);
-	return 0;
+heap_allocate_block_small_to_large(heap_t* heap, uint32_t size_class, unsigned int zero)
+{
+    page_t* page = heap_get_page(heap, size_class);
+    if (EXPECTED(page != 0))
+        return page_allocate_block(page, zero);
+    return 0;
 }
 
 //! Generic allocation path from heap pages, spans or new mapping
-static NOINLINE RPMALLOC_ALLOCATOR void*
-heap_allocate_block_huge(heap_t* heap, size_t size, unsigned int zero) {
-	size_t alloc_size = get_page_aligned_size(size + SPAN_HEADER_SIZE, os_page_size);
-	size_t offset = 0;
-	size_t mapped_size = 0;
-	void* block = 0;
-	int from_cache = 0;
+static NOINLINE RPMALLOC_ALLOCATOR void* heap_allocate_block_huge(heap_t* heap, size_t size, unsigned int zero)
+{
+    size_t alloc_size  = get_page_aligned_size(size + SPAN_HEADER_SIZE, os_page_size);
+    size_t offset      = 0;
+    size_t mapped_size = 0;
+    void*  block       = 0;
+    int    from_cache  = 0;
 #if HUGE_CACHE_SLOT_COUNT
-	block = huge_cache_pop(alloc_size);
-	if (block)
-		from_cache = 1;
+    block = huge_cache_pop(alloc_size);
+    if (block)
+        from_cache = 1;
 #endif
-	if (!block)
-		block = os_mmap(alloc_size, SPAN_SIZE, &offset, &mapped_size);
-	if (block) {
-		span_t* span = block;
-		if (!from_cache && os_commit_on_demand() &&
-		    (os_mcommit(span, alloc_size) != 0)) {
-			os_munmap(block, offset, mapped_size);
-			return 0;
-		}
+    if (!block)
+        block = os_mmap(alloc_size, SPAN_SIZE, &offset, &mapped_size);
+    if (block)
+    {
+        span_t* span = block;
+        if (!from_cache && os_commit_on_demand() && (os_mcommit(span, alloc_size) != 0))
+        {
+            os_munmap(block, offset, mapped_size);
+            return 0;
+        }
 #if RPMALLOC_HEAP_STATISTICS
-		heap->stats.mapped_size += mapped_size;
-		heap->stats.committed_size += alloc_size;
+        heap->stats.mapped_size    += mapped_size;
+        heap->stats.committed_size += alloc_size;
 #endif
-		span->heap = heap;
-		span->page_type = PAGE_HUGE;
-		span->page_address_mask = LARGE_PAGE_MASK;
-		// Huge blocks never use the per-page commit path; set explicitly so a reused cached
-		// mapping carries no stale value
-		span->page.commit_on_demand = 0;
-		if (!from_cache) {
-			span->page_size = (uint32_t)os_page_size;
-			span->page_count = (uint32_t)(alloc_size / os_page_size);
-			span->offset = (uint32_t)offset;
-			span->mapped_size = mapped_size;
-		}
-		span->page.heap = heap;
-		span->page.is_full = 1;
-		span->page.generic_free = 1;
-		span->page.page_type = PAGE_HUGE;
+        span->heap              = heap;
+        span->page_type         = PAGE_HUGE;
+        span->page_address_mask = LARGE_PAGE_MASK;
+        // Huge blocks never use the per-page commit path; set explicitly so a reused cached
+        // mapping carries no stale value
+        span->page.commit_on_demand = 0;
+        if (!from_cache)
+        {
+            span->page_size   = (uint32_t)os_page_size;
+            span->page_count  = (uint32_t)(alloc_size / os_page_size);
+            span->offset      = (uint32_t)offset;
+            span->mapped_size = mapped_size;
+        }
+        span->page.heap         = heap;
+        span->page.is_full      = 1;
+        span->page.generic_free = 1;
+        span->page.page_type    = PAGE_HUGE;
 #if ENABLE_STATISTICS
-		size_t huge_alloc_size = (size_t)span->page_count * span->page_size;
-		size_t huge_alloc_current =
-		    atomic_fetch_add_explicit(&global_statistics.huge_alloc, huge_alloc_size, memory_order_relaxed) +
-		    huge_alloc_size;
-		size_t huge_alloc_peak = atomic_load_explicit(&global_statistics.huge_alloc_peak, memory_order_relaxed);
-		while (huge_alloc_current > huge_alloc_peak) {
-			if (atomic_compare_exchange_weak_explicit(&global_statistics.huge_alloc_peak, &huge_alloc_peak,
-			                                          huge_alloc_current, memory_order_relaxed, memory_order_relaxed))
-				break;
-		}
+        size_t huge_alloc_size = (size_t)span->page_count * span->page_size;
+        size_t huge_alloc_current =
+            atomic_fetch_add_explicit(&global_statistics.huge_alloc, huge_alloc_size, memory_order_relaxed) +
+            huge_alloc_size;
+        size_t huge_alloc_peak = atomic_load_explicit(&global_statistics.huge_alloc_peak, memory_order_relaxed);
+        while (huge_alloc_current > huge_alloc_peak)
+        {
+            if (atomic_compare_exchange_weak_explicit(
+                    &global_statistics.huge_alloc_peak,
+                    &huge_alloc_peak,
+                    huge_alloc_current,
+                    memory_order_relaxed,
+                    memory_order_relaxed))
+                break;
+        }
 #endif
-		span->next = heap->span_used[PAGE_HUGE];
-		heap->span_used[PAGE_HUGE] = span;
-		void* ptr = pointer_offset(block, SPAN_HEADER_SIZE);
-		if (zero)
-			memset(ptr, 0, size);
+        span->next                 = heap->span_used[PAGE_HUGE];
+        heap->span_used[PAGE_HUGE] = span;
+        void* ptr                  = pointer_offset(block, SPAN_HEADER_SIZE);
+        if (zero)
+            memset(ptr, 0, size);
 #if RPMALLOC_HEAP_STATISTICS
-		heap->stats.allocated_size += size;
+        heap->stats.allocated_size += size;
 #endif
-		return ptr;
-	}
-	return 0;
+        return ptr;
+    }
+    return 0;
 }
 
-static RPMALLOC_ALLOCATOR NOINLINE void*
-heap_allocate_block_generic(heap_t* heap, size_t size, unsigned int zero) {
-	uint32_t size_class = get_size_class(size);
-	if (EXPECTED(size_class < SIZE_CLASS_COUNT)) {
+static RPMALLOC_ALLOCATOR NOINLINE void* heap_allocate_block_generic(heap_t* heap, size_t size, unsigned int zero)
+{
+    uint32_t size_class = get_size_class(size);
+    if (EXPECTED(size_class < SIZE_CLASS_COUNT))
+    {
 #if RPMALLOC_HEAP_STATISTICS
-		heap->stats.allocated_size += global_size_class[size_class].block_size;
+        heap->stats.allocated_size += global_size_class[size_class].block_size;
 #endif
 
-		block_t* block = heap_pop_local_free(heap, size_class);
-		if (EXPECTED(block != 0)) {
-			// Fast track with small block available in heap level local free list
-			if (zero)
-				memset(block, 0, global_size_class[size_class].block_size);
-			return block;
-		}
+        block_t* block = heap_pop_local_free(heap, size_class);
+        if (EXPECTED(block != 0))
+        {
+            // Fast track with small block available in heap level local free list
+            if (zero)
+                memset(block, 0, global_size_class[size_class].block_size);
+            return block;
+        }
 
-		return heap_allocate_block_small_to_large(heap, size_class, zero);
-	}
+        return heap_allocate_block_small_to_large(heap, size_class, zero);
+    }
 
-	return heap_allocate_block_huge(heap, size, zero);
+    return heap_allocate_block_huge(heap, size, zero);
 }
 
 //! Find or allocate a block of the given size
-static inline RPMALLOC_ALLOCATOR void*
-heap_allocate_block(heap_t* heap, size_t size, unsigned int zero) {
-	if (size <= (SMALL_GRANULARITY * 64)) {
-		uint32_t size_class = get_size_class_tiny(size);
-		block_t* block = heap_pop_local_free(heap, size_class);
-		if (EXPECTED(block != 0)) {
-			// Fast track with small block available in heap level local free list
-			if (zero)
-				memset(block, 0, global_size_class[size_class].block_size);
+static inline RPMALLOC_ALLOCATOR void* heap_allocate_block(heap_t* heap, size_t size, unsigned int zero)
+{
+    if (size <= (SMALL_GRANULARITY * 64))
+    {
+        uint32_t size_class = get_size_class_tiny(size);
+        block_t* block      = heap_pop_local_free(heap, size_class);
+        if (EXPECTED(block != 0))
+        {
+            // Fast track with small block available in heap level local free list
+            if (zero)
+                memset(block, 0, global_size_class[size_class].block_size);
 #if RPMALLOC_HEAP_STATISTICS
-			heap->stats.allocated_size += global_size_class[size_class].block_size;
+            heap->stats.allocated_size += global_size_class[size_class].block_size;
 #endif
-			return block;
-		}
+            return block;
+        }
 #if RPMALLOC_HEAP_STATISTICS
-		heap->stats.allocated_size += global_size_class[size_class].block_size;
+        heap->stats.allocated_size += global_size_class[size_class].block_size;
 #endif
-		// The size class is already known - refill directly, skipping the
-		// generic path size class recomputation and dead local free list pop
-		return heap_allocate_block_small_to_large(heap, size_class, zero);
-	}
-	return heap_allocate_block_generic(heap, size, zero);
+        // The size class is already known - refill directly, skipping the
+        // generic path size class recomputation and dead local free list pop
+        return heap_allocate_block_small_to_large(heap, size_class, zero);
+    }
+    return heap_allocate_block_generic(heap, size, zero);
 }
 
 static RPMALLOC_ALLOCATOR void*
-heap_allocate_block_aligned(heap_t* heap, size_t alignment, size_t size, unsigned int zero) {
-	if (alignment <= SMALL_GRANULARITY)
-		return heap_allocate_block(heap, size, zero);
+heap_allocate_block_aligned(heap_t* heap, size_t alignment, size_t size, unsigned int zero)
+{
+    if (alignment <= SMALL_GRANULARITY)
+        return heap_allocate_block(heap, size, zero);
 
 #if ENABLE_VALIDATE_ARGS
-	if ((size + alignment) < size) {
-		errno = EINVAL;
-		return 0;
-	}
-	if (alignment & (alignment - 1)) {
-		errno = EINVAL;
-		return 0;
-	}
+    if ((size + alignment) < size)
+    {
+        errno = EINVAL;
+        return 0;
+    }
+    if (alignment & (alignment - 1))
+    {
+        errno = EINVAL;
+        return 0;
+    }
 #endif
-	if (alignment >= RPMALLOC_MAX_ALIGNMENT) {
-		errno = EINVAL;
-		return 0;
-	}
+    if (alignment >= RPMALLOC_MAX_ALIGNMENT)
+    {
+        errno = EINVAL;
+        return 0;
+    }
 
-	size_t align_mask = alignment - 1;
-	block_t* block = heap_allocate_block(heap, size + alignment, zero);
-	if ((uintptr_t)block & align_mask) {
-		block = (void*)(((uintptr_t)block & ~(uintptr_t)align_mask) + alignment);
-		// Mark as having aligned blocks
-		span_t* span = block_get_span(block);
-		page_t* page = span_get_page_from_block(span, block);
-		page->has_aligned_block = 1;
-		page->generic_free = 1;
-	}
-	return block;
+    size_t   align_mask = alignment - 1;
+    block_t* block      = heap_allocate_block(heap, size + alignment, zero);
+    if ((uintptr_t)block & align_mask)
+    {
+        block = (void*)(((uintptr_t)block & ~(uintptr_t)align_mask) + alignment);
+        // Mark as having aligned blocks
+        span_t* span            = block_get_span(block);
+        page_t* page            = span_get_page_from_block(span, block);
+        page->has_aligned_block = 1;
+        page->generic_free      = 1;
+    }
+    return block;
 }
 
-static void*
-heap_reallocate_block(heap_t* heap, void* block, size_t size, size_t old_size, unsigned int flags) {
-	if (block) {
-		// Grab the span using guaranteed span alignment
-		span_t* span = block_get_span(block);
-		if (EXPECTED(span->page_type <= PAGE_LARGE)) {
-			// Normal sized block
-			page_t* page = span_get_page_from_block(span, block);
-			void* blocks_start = pointer_offset(page, PAGE_HEADER_SIZE);
-			uint32_t block_offset = (uint32_t)pointer_diff(block, blocks_start);
-			uint32_t block_idx = block_offset / page->block_size;
-			void* block_origin = pointer_offset(blocks_start, (size_t)block_idx * page->block_size);
-			if (!old_size)
-				old_size = (size_t)((ptrdiff_t)page->block_size - pointer_diff(block, block_origin));
-			if ((size_t)page->block_size >= size) {
-				// Still fits in block, never mind trying to save memory, but preserve data if alignment changed
-				if ((block != block_origin) && !(flags & RPMALLOC_NO_PRESERVE))
-					memmove(block_origin, block, old_size);
-				return block_origin;
-			}
-		} else {
-			// Huge block
-			void* block_start = pointer_offset(span, SPAN_HEADER_SIZE);
-			if (!old_size)
-				old_size = ((size_t)span->page_size * (size_t)span->page_count) - SPAN_HEADER_SIZE;
-			if ((size < old_size) && (size >= (old_size / 2)) && (size > LARGE_BLOCK_SIZE_LIMIT)) {
-				// Still fits in block, still huge and saves less than half the memory,
-				// never mind trying to save memory, but preserve data if alignment changed
-				if ((block_start != block) && !(flags & RPMALLOC_NO_PRESERVE))
-					memmove(block_start, block, old_size);
-				return block_start;
-			}
-		}
-	} else {
-		old_size = 0;
-	}
+static void* heap_reallocate_block(heap_t* heap, void* block, size_t size, size_t old_size, unsigned int flags)
+{
+    if (block)
+    {
+        // Grab the span using guaranteed span alignment
+        span_t* span = block_get_span(block);
+        if (EXPECTED(span->page_type <= PAGE_LARGE))
+        {
+            // Normal sized block
+            page_t*  page         = span_get_page_from_block(span, block);
+            void*    blocks_start = pointer_offset(page, PAGE_HEADER_SIZE);
+            uint32_t block_offset = (uint32_t)pointer_diff(block, blocks_start);
+            uint32_t block_idx    = block_offset / page->block_size;
+            void*    block_origin = pointer_offset(blocks_start, (size_t)block_idx * page->block_size);
+            if (!old_size)
+                old_size = (size_t)((ptrdiff_t)page->block_size - pointer_diff(block, block_origin));
+            if ((size_t)page->block_size >= size)
+            {
+                // Still fits in block, never mind trying to save memory, but preserve data if alignment changed
+                if ((block != block_origin) && !(flags & RPMALLOC_NO_PRESERVE))
+                    memmove(block_origin, block, old_size);
+                return block_origin;
+            }
+        }
+        else
+        {
+            // Huge block
+            void* block_start = pointer_offset(span, SPAN_HEADER_SIZE);
+            if (!old_size)
+                old_size = ((size_t)span->page_size * (size_t)span->page_count) - SPAN_HEADER_SIZE;
+            if ((size < old_size) && (size >= (old_size / 2)) && (size > LARGE_BLOCK_SIZE_LIMIT))
+            {
+                // Still fits in block, still huge and saves less than half the memory,
+                // never mind trying to save memory, but preserve data if alignment changed
+                if ((block_start != block) && !(flags & RPMALLOC_NO_PRESERVE))
+                    memmove(block_start, block, old_size);
+                return block_start;
+            }
+        }
+    }
+    else
+    {
+        old_size = 0;
+    }
 
-	if (!!(flags & RPMALLOC_GROW_OR_FAIL))
-		return 0;
+    if (!!(flags & RPMALLOC_GROW_OR_FAIL))
+        return 0;
 
-	// Size is greater than block size or saves enough memory to resize, need to allocate a new block
-	// and deallocate the old. Avoid hysteresis by overallocating if increase is small (below 37%)
-	size_t lower_bound = old_size + (old_size >> 2) + (old_size >> 3);
-	size_t new_size = (size > lower_bound) ? size : ((size > old_size) ? lower_bound : size);
-	void* old_block = block;
-	block = heap_allocate_block(heap, new_size, 0);
-	if (block && old_block) {
-		if (!(flags & RPMALLOC_NO_PRESERVE))
-			memcpy(block, old_block, old_size < new_size ? old_size : new_size);
-		block_deallocate(old_block);
-	}
+    // Size is greater than block size or saves enough memory to resize, need to allocate a new block
+    // and deallocate the old. Avoid hysteresis by overallocating if increase is small (below 37%)
+    size_t lower_bound = old_size + (old_size >> 2) + (old_size >> 3);
+    size_t new_size    = (size > lower_bound) ? size : ((size > old_size) ? lower_bound : size);
+    void*  old_block   = block;
+    block              = heap_allocate_block(heap, new_size, 0);
+    if (block && old_block)
+    {
+        if (!(flags & RPMALLOC_NO_PRESERVE))
+            memcpy(block, old_block, old_size < new_size ? old_size : new_size);
+        block_deallocate(old_block);
+    }
 
-	return block;
+    return block;
 }
 
-static void*
-heap_reallocate_block_aligned(heap_t* heap, void* block, size_t alignment, size_t size, size_t old_size,
-                              unsigned int flags) {
-	if (alignment <= SMALL_GRANULARITY)
-		return heap_reallocate_block(heap, block, size, old_size, flags);
+static void* heap_reallocate_block_aligned(
+    heap_t*      heap,
+    void*        block,
+    size_t       alignment,
+    size_t       size,
+    size_t       old_size,
+    unsigned int flags)
+{
+    if (alignment <= SMALL_GRANULARITY)
+        return heap_reallocate_block(heap, block, size, old_size, flags);
 
-	int no_alloc = !!(flags & RPMALLOC_GROW_OR_FAIL);
-	size_t usable_size = (block ? block_usable_size(block) : 0);
-	if ((usable_size >= size) && !((uintptr_t)block & (alignment - 1))) {
-		if (no_alloc || (size >= (usable_size / 2)))
-			return block;
-	}
-	// Aligned alloc marks span as having aligned blocks
-	void* old_block = block;
-	block = (!no_alloc ? heap_allocate_block_aligned(heap, alignment, size, 0) : 0);
-	if (EXPECTED(block != 0)) {
-		if (!(flags & RPMALLOC_NO_PRESERVE) && old_block) {
-			if (!old_size)
-				old_size = usable_size;
-			memcpy(block, old_block, old_size < size ? old_size : size);
-		}
-		if (EXPECTED(old_block != 0))
-			block_deallocate(old_block);
-	}
-	return block;
+    int    no_alloc    = !!(flags & RPMALLOC_GROW_OR_FAIL);
+    size_t usable_size = (block ? block_usable_size(block) : 0);
+    if ((usable_size >= size) && !((uintptr_t)block & (alignment - 1)))
+    {
+        if (no_alloc || (size >= (usable_size / 2)))
+            return block;
+    }
+    // Aligned alloc marks span as having aligned blocks
+    void* old_block = block;
+    block           = (!no_alloc ? heap_allocate_block_aligned(heap, alignment, size, 0) : 0);
+    if (EXPECTED(block != 0))
+    {
+        if (!(flags & RPMALLOC_NO_PRESERVE) && old_block)
+        {
+            if (!old_size)
+                old_size = usable_size;
+            memcpy(block, old_block, old_size < size ? old_size : size);
+        }
+        if (EXPECTED(old_block != 0))
+            block_deallocate(old_block);
+    }
+    return block;
 }
 
-static void
-heap_free_all(heap_t* heap) {
-	for (int itype = 0; itype < 4; ++itype) {
-		span_t* span = heap->span_partial[itype];
-		while (span) {
-			span_t* span_next = span->next;
-			os_munmap(span, span->offset, span->mapped_size);
-			span = span_next;
-		}
-		heap->span_partial[itype] = 0;
-		heap->page_free[itype] = 0;
-		heap->page_free_commit_count[itype] = 0;
-	}
-	for (int itype = 0; itype < 5; ++itype) {
-		span_t* span = heap->span_used[itype];
-		while (span) {
-			span_t* span_next = span->next;
-			os_munmap(span, span->offset, span->mapped_size);
-			span = span_next;
-		}
-		heap->span_used[itype] = 0;
-	}
-	memset(heap->local_free, 0, sizeof(heap->local_free));
-	memset(heap->page_available, 0, sizeof(heap->page_available));
+static void heap_free_all(heap_t* heap)
+{
+    for (int itype = 0; itype < 4; ++itype)
+    {
+        span_t* span = heap->span_partial[itype];
+        while (span)
+        {
+            span_t* span_next = span->next;
+            os_munmap(span, span->offset, span->mapped_size);
+            span = span_next;
+        }
+        heap->span_partial[itype]           = 0;
+        heap->page_free[itype]              = 0;
+        heap->page_free_commit_count[itype] = 0;
+    }
+    for (int itype = 0; itype < 5; ++itype)
+    {
+        span_t* span = heap->span_used[itype];
+        while (span)
+        {
+            span_t* span_next = span->next;
+            os_munmap(span, span->offset, span->mapped_size);
+            span = span_next;
+        }
+        heap->span_used[itype] = 0;
+    }
+    memset(heap->local_free, 0, sizeof(heap->local_free));
+    memset(heap->page_available, 0, sizeof(heap->page_available));
 
 #if ENABLE_STATISTICS
-	// TODO: Fix
+    // TODO: Fix
 #endif
 }
 
@@ -1878,79 +2004,89 @@ heap_free_all(heap_t* heap) {
 ///
 //////
 
-extern inline RPMALLOC_ALLOCATOR void*
-rpmalloc(size_t size) {
-	(void)size;
-	return 0;
+extern inline RPMALLOC_ALLOCATOR void* rpmalloc(size_t size)
+{
+    (void)size;
+    return 0;
 }
 
-extern inline RPMALLOC_ALLOCATOR void*
-rpzalloc(size_t size) {
-	(void)size;
-	return 0;
+extern inline RPMALLOC_ALLOCATOR void* rpzalloc(size_t size)
+{
+    (void)size;
+    return 0;
 }
 
-extern inline void
-rpfree(void* ptr) {
-	if (UNEXPECTED(ptr == 0))
-		return;
-	block_deallocate(ptr);
+extern inline void rpfree(void* ptr)
+{
+    if (UNEXPECTED(ptr == 0))
+        return;
+    block_deallocate(ptr);
 }
 
-extern inline RPMALLOC_ALLOCATOR void*
-rpcalloc(size_t num, size_t size) {
-	(void)num; (void)size;
-	return 0;
+extern inline RPMALLOC_ALLOCATOR void* rpcalloc(size_t num, size_t size)
+{
+    (void)num;
+    (void)size;
+    return 0;
 }
 
-extern inline RPMALLOC_ALLOCATOR void*
-rprealloc(void* ptr, size_t size) {
-	(void)ptr; (void)size;
-	return 0;
-}
-
-extern RPMALLOC_ALLOCATOR void*
-rpaligned_realloc(void* ptr, size_t alignment, size_t size, size_t oldsize, unsigned int flags) {
-	(void)ptr; (void)alignment; (void)size; (void)oldsize; (void)flags;
-	return 0;
+extern inline RPMALLOC_ALLOCATOR void* rprealloc(void* ptr, size_t size)
+{
+    (void)ptr;
+    (void)size;
+    return 0;
 }
 
 extern RPMALLOC_ALLOCATOR void*
-rpaligned_alloc(size_t alignment, size_t size) {
-	(void)alignment; (void)size;
-	return 0;
+rpaligned_realloc(void* ptr, size_t alignment, size_t size, size_t oldsize, unsigned int flags)
+{
+    (void)ptr;
+    (void)alignment;
+    (void)size;
+    (void)oldsize;
+    (void)flags;
+    return 0;
 }
 
-extern RPMALLOC_ALLOCATOR void*
-rpaligned_zalloc(size_t alignment, size_t size) {
-	(void)alignment; (void)size;
-	return 0;
+extern RPMALLOC_ALLOCATOR void* rpaligned_alloc(size_t alignment, size_t size)
+{
+    (void)alignment;
+    (void)size;
+    return 0;
 }
 
-extern inline RPMALLOC_ALLOCATOR void*
-rpaligned_calloc(size_t alignment, size_t num, size_t size) {
-	(void)alignment; (void)num; (void)size;
-	return 0;
+extern RPMALLOC_ALLOCATOR void* rpaligned_zalloc(size_t alignment, size_t size)
+{
+    (void)alignment;
+    (void)size;
+    return 0;
 }
 
-extern inline RPMALLOC_ALLOCATOR void*
-rpmemalign(size_t alignment, size_t size) {
-	(void)alignment; (void)size;
-	return 0;
+extern inline RPMALLOC_ALLOCATOR void* rpaligned_calloc(size_t alignment, size_t num, size_t size)
+{
+    (void)alignment;
+    (void)num;
+    (void)size;
+    return 0;
 }
 
-extern inline int
-rpposix_memalign(void** memptr, size_t alignment, size_t size) {
-	(void)alignment; (void)size;
-	if (memptr)
-		*memptr = 0;
-	return ENOMEM;
+extern inline RPMALLOC_ALLOCATOR void* rpmemalign(size_t alignment, size_t size)
+{
+    (void)alignment;
+    (void)size;
+    return 0;
 }
 
-extern inline size_t
-rpmalloc_usable_size(void* ptr) {
-	return (ptr ? block_usable_size(ptr) : 0);
+extern inline int rpposix_memalign(void** memptr, size_t alignment, size_t size)
+{
+    (void)alignment;
+    (void)size;
+    if (memptr)
+        *memptr = 0;
+    return ENOMEM;
 }
+
+extern inline size_t rpmalloc_usable_size(void* ptr) { return (ptr ? block_usable_size(ptr) : 0); }
 
 ////////////
 ///
@@ -1958,170 +2094,198 @@ rpmalloc_usable_size(void* ptr) {
 ///
 //////
 
-void
-rpmalloc_dump_statistics(void* file) {
+void rpmalloc_dump_statistics(void* file)
+{
 #if ENABLE_STATISTICS
-	fprintf(file, "Mapped pages:        %llu\n",
-	        (unsigned long long)atomic_load_explicit(&global_statistics.page_mapped, memory_order_relaxed));
-	fprintf(file, "Mapped pages (peak): %llu\n",
-	        (unsigned long long)atomic_load_explicit(&global_statistics.page_mapped_peak, memory_order_relaxed));
-	fprintf(file, "Active pages:        %llu\n",
-	        (unsigned long long)atomic_load_explicit(&global_statistics.page_active, memory_order_relaxed));
-	fprintf(file, "Active pages (peak): %llu\n",
-	        (unsigned long long)atomic_load_explicit(&global_statistics.page_active_peak, memory_order_relaxed));
-	fprintf(file, "Pages committed:     %llu\n",
-	        (unsigned long long)atomic_load_explicit(&global_statistics.page_commit, memory_order_relaxed));
-	fprintf(file, "Pages decommitted:   %llu\n",
-	        (unsigned long long)atomic_load_explicit(&global_statistics.page_decommit, memory_order_relaxed));
-	fprintf(file, "Huge bytes:          %llu\n",
-	        (unsigned long long)atomic_load_explicit(&global_statistics.huge_alloc, memory_order_relaxed));
-	fprintf(file, "Huge bytes (peak):   %llu\n",
-	        (unsigned long long)atomic_load_explicit(&global_statistics.huge_alloc_peak, memory_order_relaxed));
-	fprintf(file, "Heaps created:       %llu\n",
-	        (unsigned long long)atomic_load_explicit(&global_statistics.heap_count, memory_order_relaxed));
+    fprintf(
+        file,
+        "Mapped pages:        %llu\n",
+        (unsigned long long)atomic_load_explicit(&global_statistics.page_mapped, memory_order_relaxed));
+    fprintf(
+        file,
+        "Mapped pages (peak): %llu\n",
+        (unsigned long long)atomic_load_explicit(&global_statistics.page_mapped_peak, memory_order_relaxed));
+    fprintf(
+        file,
+        "Active pages:        %llu\n",
+        (unsigned long long)atomic_load_explicit(&global_statistics.page_active, memory_order_relaxed));
+    fprintf(
+        file,
+        "Active pages (peak): %llu\n",
+        (unsigned long long)atomic_load_explicit(&global_statistics.page_active_peak, memory_order_relaxed));
+    fprintf(
+        file,
+        "Pages committed:     %llu\n",
+        (unsigned long long)atomic_load_explicit(&global_statistics.page_commit, memory_order_relaxed));
+    fprintf(
+        file,
+        "Pages decommitted:   %llu\n",
+        (unsigned long long)atomic_load_explicit(&global_statistics.page_decommit, memory_order_relaxed));
+    fprintf(
+        file,
+        "Huge bytes:          %llu\n",
+        (unsigned long long)atomic_load_explicit(&global_statistics.huge_alloc, memory_order_relaxed));
+    fprintf(
+        file,
+        "Huge bytes (peak):   %llu\n",
+        (unsigned long long)atomic_load_explicit(&global_statistics.huge_alloc_peak, memory_order_relaxed));
+    fprintf(
+        file,
+        "Heaps created:       %llu\n",
+        (unsigned long long)atomic_load_explicit(&global_statistics.heap_count, memory_order_relaxed));
 #else
-	(void)sizeof(file);
+    (void)sizeof(file);
 #endif
 }
 
-void
-rpmalloc_heap_release(rpmalloc_heap_t* heap) {
-	if (heap) {
-		heap_free_all(heap);
-		heap_unmap(heap);
-	}
+void rpmalloc_heap_release(rpmalloc_heap_t* heap)
+{
+    if (heap)
+    {
+        heap_free_all(heap);
+        heap_unmap(heap);
+    }
 }
 
-RPMALLOC_ALLOCATOR void*
-rpmalloc_heap_alloc(rpmalloc_heap_t* heap, size_t size) {
+RPMALLOC_ALLOCATOR void* rpmalloc_heap_alloc(rpmalloc_heap_t* heap, size_t size)
+{
 #if ENABLE_VALIDATE_ARGS
-	if (size >= MAX_ALLOC_SIZE) {
-		errno = EINVAL;
-		return 0;
-	}
+    if (size >= MAX_ALLOC_SIZE)
+    {
+        errno = EINVAL;
+        return 0;
+    }
 #endif
-	return heap_allocate_block(heap, size, 0);
+    return heap_allocate_block(heap, size, 0);
 }
 
-RPMALLOC_ALLOCATOR void*
-rpmalloc_heap_aligned_alloc(rpmalloc_heap_t* heap, size_t alignment, size_t size) {
+RPMALLOC_ALLOCATOR void* rpmalloc_heap_aligned_alloc(rpmalloc_heap_t* heap, size_t alignment, size_t size)
+{
 #if ENABLE_VALIDATE_ARGS
-	if (size >= MAX_ALLOC_SIZE) {
-		errno = EINVAL;
-		return 0;
-	}
+    if (size >= MAX_ALLOC_SIZE)
+    {
+        errno = EINVAL;
+        return 0;
+    }
 #endif
-	return heap_allocate_block_aligned(heap, alignment, size, 0);
+    return heap_allocate_block_aligned(heap, alignment, size, 0);
 }
 
-RPMALLOC_ALLOCATOR void*
-rpmalloc_heap_aligned_zalloc(rpmalloc_heap_t* heap, size_t alignment, size_t size) {
+RPMALLOC_ALLOCATOR void* rpmalloc_heap_aligned_zalloc(rpmalloc_heap_t* heap, size_t alignment, size_t size)
+{
 #if ENABLE_VALIDATE_ARGS
-	if (size >= MAX_ALLOC_SIZE) {
-		errno = EINVAL;
-		return 0;
-	}
+    if (size >= MAX_ALLOC_SIZE)
+    {
+        errno = EINVAL;
+        return 0;
+    }
 #endif
-	return heap_allocate_block_aligned(heap, alignment, size, 1);
+    return heap_allocate_block_aligned(heap, alignment, size, 1);
 }
 
-RPMALLOC_ALLOCATOR void*
-rpmalloc_heap_calloc(rpmalloc_heap_t* heap, size_t num, size_t size) {
-	size_t total;
+RPMALLOC_ALLOCATOR void* rpmalloc_heap_calloc(rpmalloc_heap_t* heap, size_t num, size_t size)
+{
+    size_t total;
 #if ENABLE_VALIDATE_ARGS
 #if PLATFORM_WINDOWS
-	int err = SizeTMult(num, size, &total);
-	if ((err != S_OK) || (total >= MAX_ALLOC_SIZE)) {
-		errno = EINVAL;
-		return 0;
-	}
+    int err = SizeTMult(num, size, &total);
+    if ((err != S_OK) || (total >= MAX_ALLOC_SIZE))
+    {
+        errno = EINVAL;
+        return 0;
+    }
 #else
-	int err = __builtin_umull_overflow(num, size, &total);
-	if (err || (total >= MAX_ALLOC_SIZE)) {
-		errno = EINVAL;
-		return 0;
-	}
+    int err = __builtin_umull_overflow(num, size, &total);
+    if (err || (total >= MAX_ALLOC_SIZE))
+    {
+        errno = EINVAL;
+        return 0;
+    }
 #endif
 #else
-	total = num * size;
+    total = num * size;
 #endif
-	return heap_allocate_block(heap, total, 1);
+    return heap_allocate_block(heap, total, 1);
 }
 
 extern inline RPMALLOC_ALLOCATOR void*
-rpmalloc_heap_aligned_calloc(rpmalloc_heap_t* heap, size_t alignment, size_t num, size_t size) {
-	size_t total;
+rpmalloc_heap_aligned_calloc(rpmalloc_heap_t* heap, size_t alignment, size_t num, size_t size)
+{
+    size_t total;
 #if ENABLE_VALIDATE_ARGS
 #if PLATFORM_WINDOWS
-	int err = SizeTMult(num, size, &total);
-	if ((err != S_OK) || (total >= MAX_ALLOC_SIZE)) {
-		errno = EINVAL;
-		return 0;
-	}
+    int err = SizeTMult(num, size, &total);
+    if ((err != S_OK) || (total >= MAX_ALLOC_SIZE))
+    {
+        errno = EINVAL;
+        return 0;
+    }
 #else
-	int err = __builtin_umull_overflow(num, size, &total);
-	if (err || (total >= MAX_ALLOC_SIZE)) {
-		errno = EINVAL;
-		return 0;
-	}
+    int err = __builtin_umull_overflow(num, size, &total);
+    if (err || (total >= MAX_ALLOC_SIZE))
+    {
+        errno = EINVAL;
+        return 0;
+    }
 #endif
 #else
-	total = num * size;
+    total = num * size;
 #endif
-	return heap_allocate_block_aligned(heap, alignment, total, 1);
+    return heap_allocate_block_aligned(heap, alignment, total, 1);
+}
+
+RPMALLOC_ALLOCATOR void* rpmalloc_heap_realloc(rpmalloc_heap_t* heap, void* ptr, size_t size, unsigned int flags)
+{
+#if ENABLE_VALIDATE_ARGS
+    if (size >= MAX_ALLOC_SIZE)
+    {
+        errno = EINVAL;
+        return ptr;
+    }
+#endif
+    return heap_reallocate_block(heap, ptr, size, 0, flags);
 }
 
 RPMALLOC_ALLOCATOR void*
-rpmalloc_heap_realloc(rpmalloc_heap_t* heap, void* ptr, size_t size, unsigned int flags) {
+rpmalloc_heap_aligned_realloc(rpmalloc_heap_t* heap, void* ptr, size_t alignment, size_t size, unsigned int flags)
+{
 #if ENABLE_VALIDATE_ARGS
-	if (size >= MAX_ALLOC_SIZE) {
-		errno = EINVAL;
-		return ptr;
-	}
+    if ((size + alignment < size) || (alignment > SMALL_PAGE_SIZE))
+    {
+        errno = EINVAL;
+        return 0;
+    }
 #endif
-	return heap_reallocate_block(heap, ptr, size, 0, flags);
+    return heap_reallocate_block_aligned(heap, ptr, alignment, size, 0, flags);
 }
 
-RPMALLOC_ALLOCATOR void*
-rpmalloc_heap_aligned_realloc(rpmalloc_heap_t* heap, void* ptr, size_t alignment, size_t size, unsigned int flags) {
-#if ENABLE_VALIDATE_ARGS
-	if ((size + alignment < size) || (alignment > SMALL_PAGE_SIZE)) {
-		errno = EINVAL;
-		return 0;
-	}
-#endif
-	return heap_reallocate_block_aligned(heap, ptr, alignment, size, 0, flags);
-}
-
-void
-rpmalloc_heap_free(rpmalloc_heap_t* heap, void* ptr) {
-	(void)sizeof(heap);
-	block_deallocate(ptr);
+void rpmalloc_heap_free(rpmalloc_heap_t* heap, void* ptr)
+{
+    (void)sizeof(heap);
+    block_deallocate(ptr);
 }
 
 //! Free all memory allocated by the heap
-void
-rpmalloc_heap_free_all(rpmalloc_heap_t* heap) {
-	heap_free_all(heap);
-}
+void rpmalloc_heap_free_all(rpmalloc_heap_t* heap) { heap_free_all(heap); }
 
-struct rpmalloc_heap_statistics_t
-rpmalloc_heap_statistics(rpmalloc_heap_t* heap) {
+struct rpmalloc_heap_statistics_t rpmalloc_heap_statistics(rpmalloc_heap_t* heap)
+{
 #if RPMALLOC_HEAP_STATISTICS
-	if (heap) {
-		return heap->stats;
-	}
+    if (heap)
+    {
+        return heap->stats;
+    }
 #endif
-	(void)sizeof(heap);
-	struct rpmalloc_heap_statistics_t stats = {0};
-	return stats;
+    (void)sizeof(heap);
+    struct rpmalloc_heap_statistics_t stats = {0};
+    return stats;
 }
 
-rpmalloc_heap_t*
-rpmalloc_get_heap_for_ptr(void* ptr) {
-	// Grab the span, and then the heap from the span
-	span_t* span = (span_t*)((uintptr_t)ptr & SPAN_MASK);
-	if (span)
-		return span_get_page_from_block(span, ptr)->heap;
-	return 0;
+rpmalloc_heap_t* rpmalloc_get_heap_for_ptr(void* ptr)
+{
+    // Grab the span, and then the heap from the span
+    span_t* span = (span_t*)((uintptr_t)ptr & SPAN_MASK);
+    if (span)
+        return span_get_page_from_block(span, ptr)->heap;
+    return 0;
 }
