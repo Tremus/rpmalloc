@@ -20,7 +20,6 @@ extern "C" {
 
 #define RPMALLOC_CACHE_LINE_SIZE 64
 #if defined(__clang__) || defined(__GNUC__)
-#define RPMALLOC_EXPORT   __attribute__((visibility("default")))
 #define RPMALLOC_RESTRICT __restrict
 #define RPMALLOC_ALLOCATOR
 #define RPMALLOC_CACHE_ALIGNED __attribute__((aligned(RPMALLOC_CACHE_LINE_SIZE)))
@@ -33,23 +32,18 @@ extern "C" {
 #define RPMALLOC_ATTRIB_ALLOC_SIZE(size)         __attribute__((alloc_size(size)))
 #define RPMALLOC_ATTRIB_ALLOC_SIZE2(count, size) __attribute__((alloc_size(count, size)))
 #endif
-#define RPMALLOC_CDECL
 #elif defined(_MSC_VER)
-#define RPMALLOC_EXPORT
 #define RPMALLOC_RESTRICT      __declspec(restrict)
 #define RPMALLOC_ALLOCATOR     __declspec(allocator) __declspec(restrict)
 #define RPMALLOC_CACHE_ALIGNED __declspec(align(RPMALLOC_CACHE_LINE_SIZE))
 #define RPMALLOC_ATTRIB_MALLOC
 #define RPMALLOC_ATTRIB_ALLOC_SIZE(size)
 #define RPMALLOC_ATTRIB_ALLOC_SIZE2(count, size)
-#define RPMALLOC_CDECL __cdecl
 #else
-#define RPMALLOC_EXPORT
 #define RPMALLOC_ALLOCATOR
 #define RPMALLOC_ATTRIB_MALLOC
 #define RPMALLOC_ATTRIB_ALLOC_SIZE(size)
 #define RPMALLOC_ATTRIB_ALLOC_SIZE2(count, size)
-#define RPMALLOC_CDECL
 #endif
 
 #define RPMALLOC_MAX_ALIGNMENT (256 * 1024)
@@ -72,64 +66,61 @@ extern "C" {
 #define RPMALLOC_GROW_OR_FAIL 2
 
 //! Dump all statistics in human readable format to file (should be a FILE*)
-RPMALLOC_EXPORT void rpmalloc_dump_statistics(void* file);
+void rpmalloc_dump_statistics(void* file);
 
 //! Allocate a memory block of at least the given size
-RPMALLOC_EXPORT RPMALLOC_ALLOCATOR void* rpmalloc(size_t size) RPMALLOC_ATTRIB_MALLOC RPMALLOC_ATTRIB_ALLOC_SIZE(1);
+RPMALLOC_ALLOCATOR void* rpmalloc(size_t size) RPMALLOC_ATTRIB_MALLOC RPMALLOC_ATTRIB_ALLOC_SIZE(1);
 
 //! Allocate a zero initialized memory block of at least the given size
-RPMALLOC_EXPORT RPMALLOC_ALLOCATOR void* rpzalloc(size_t size) RPMALLOC_ATTRIB_MALLOC RPMALLOC_ATTRIB_ALLOC_SIZE(1);
+RPMALLOC_ALLOCATOR void* rpzalloc(size_t size) RPMALLOC_ATTRIB_MALLOC RPMALLOC_ATTRIB_ALLOC_SIZE(1);
 
 //! Allocate a memory block of at least the given size and zero initialize it
-RPMALLOC_EXPORT RPMALLOC_ALLOCATOR void* rpcalloc(size_t num, size_t size) RPMALLOC_ATTRIB_MALLOC
-    RPMALLOC_ATTRIB_ALLOC_SIZE2(1, 2);
+RPMALLOC_ALLOCATOR void* rpcalloc(size_t num, size_t size) RPMALLOC_ATTRIB_MALLOC RPMALLOC_ATTRIB_ALLOC_SIZE2(1, 2);
 
 //! Reallocate the given block to at least the given size
-RPMALLOC_EXPORT RPMALLOC_ALLOCATOR void* rprealloc(void* ptr, size_t size) RPMALLOC_ATTRIB_MALLOC
-    RPMALLOC_ATTRIB_ALLOC_SIZE(2);
+RPMALLOC_ALLOCATOR void* rprealloc(void* ptr, size_t size) RPMALLOC_ATTRIB_MALLOC RPMALLOC_ATTRIB_ALLOC_SIZE(2);
 
 //! Reallocate the given block to at least the given size and alignment,
 //  with optional control flags (see RPMALLOC_NO_PRESERVE).
 //  Alignment must be a power of two and a multiple of sizeof(void*),
 //  and should ideally be less than memory page size.
-RPMALLOC_EXPORT RPMALLOC_ALLOCATOR void*
+RPMALLOC_ALLOCATOR void*
 rpaligned_realloc(void* ptr, size_t alignment, size_t size, size_t oldsize, unsigned int flags) RPMALLOC_ATTRIB_MALLOC
     RPMALLOC_ATTRIB_ALLOC_SIZE(3);
 
 //! Allocate a memory block of at least the given size and alignment.
 //  Alignment must be a power of two and a multiple of sizeof(void*),
 //  and should ideally be less than memory page size.
-RPMALLOC_EXPORT RPMALLOC_ALLOCATOR void* rpaligned_alloc(size_t alignment, size_t size) RPMALLOC_ATTRIB_MALLOC
+RPMALLOC_ALLOCATOR void* rpaligned_alloc(size_t alignment, size_t size) RPMALLOC_ATTRIB_MALLOC
     RPMALLOC_ATTRIB_ALLOC_SIZE(2);
 
 //! Allocate a memory block of at least the given size and alignment.
 //  Alignment must be a power of two and a multiple of sizeof(void*),
 //  and should ideally be less than memory page size.
-RPMALLOC_EXPORT RPMALLOC_ALLOCATOR void* rpaligned_zalloc(size_t alignment, size_t size) RPMALLOC_ATTRIB_MALLOC
+RPMALLOC_ALLOCATOR void* rpaligned_zalloc(size_t alignment, size_t size) RPMALLOC_ATTRIB_MALLOC
     RPMALLOC_ATTRIB_ALLOC_SIZE(2);
 
 //! Allocate a memory block of at least the given size and alignment, and zero initialize it.
 //  Alignment must be a power of two and a multiple of sizeof(void*),
 //  and should ideally be less than memory page size.
-RPMALLOC_EXPORT RPMALLOC_ALLOCATOR void*
-rpaligned_calloc(size_t alignment, size_t num, size_t size) RPMALLOC_ATTRIB_MALLOC RPMALLOC_ATTRIB_ALLOC_SIZE2(2, 3);
+RPMALLOC_ALLOCATOR void* rpaligned_calloc(size_t alignment, size_t num, size_t size) RPMALLOC_ATTRIB_MALLOC
+    RPMALLOC_ATTRIB_ALLOC_SIZE2(2, 3);
 
 //! Allocate a memory block of at least the given size and alignment.
 //  Alignment must be a power of two and a multiple of sizeof(void*),
 //  and should ideally be less than memory page size.
-RPMALLOC_EXPORT RPMALLOC_ALLOCATOR void* rpmemalign(size_t alignment, size_t size) RPMALLOC_ATTRIB_MALLOC
-    RPMALLOC_ATTRIB_ALLOC_SIZE(2);
+RPMALLOC_ALLOCATOR void* rpmemalign(size_t alignment, size_t size) RPMALLOC_ATTRIB_MALLOC RPMALLOC_ATTRIB_ALLOC_SIZE(2);
 
 //! Allocate a memory block of at least the given size and alignment.
 //  Alignment must be a power of two and a multiple of sizeof(void*),
 //  and should ideally be less than memory page size.
-RPMALLOC_EXPORT int rpposix_memalign(void** memptr, size_t alignment, size_t size);
+int rpposix_memalign(void** memptr, size_t alignment, size_t size);
 
 //! Free the given memory block
-RPMALLOC_EXPORT void rpfree(void* ptr);
+void rpfree(void* ptr);
 
 //! Query the usable size of the given memory block (from given pointer to the end of block)
-RPMALLOC_EXPORT size_t rpmalloc_usable_size(void* ptr);
+size_t rpmalloc_usable_size(void* ptr);
 
 //! Heap type
 typedef struct heap_t rpmalloc_heap_t;
@@ -138,44 +129,43 @@ typedef struct heap_t rpmalloc_heap_t;
 //  If memory_interface is null, uses the default OS memory interface. If config is null, uses defaults.
 //  Heap API is implemented with the strict assumption that only one single
 //  thread will call heap functions for a given heap at any given time, no functions are thread safe.
-RPMALLOC_EXPORT rpmalloc_heap_t* heap_new(void);
+rpmalloc_heap_t* heap_new(void);
 
 //! Destroys a heap, freeing all memory allocated by it. Safe to pass null pointer.
-RPMALLOC_EXPORT void rpmalloc_heap_release(rpmalloc_heap_t* heap);
+void rpmalloc_heap_release(rpmalloc_heap_t* heap);
 
 //! Allocate a memory block of at least the given size using the given heap.
-RPMALLOC_EXPORT RPMALLOC_ALLOCATOR void* rpmalloc_heap_alloc(rpmalloc_heap_t* heap, size_t size) RPMALLOC_ATTRIB_MALLOC
+RPMALLOC_ALLOCATOR void* rpmalloc_heap_alloc(rpmalloc_heap_t* heap, size_t size) RPMALLOC_ATTRIB_MALLOC
     RPMALLOC_ATTRIB_ALLOC_SIZE(2);
 
 //! Allocate a memory block of at least the given size using the given heap. The returned
 //  block will have the requested alignment. Alignment must be a power of two and a multiple of sizeof(void*),
 //  and should ideally be less than memory page size.
-RPMALLOC_EXPORT RPMALLOC_ALLOCATOR void*
+RPMALLOC_ALLOCATOR void*
 rpmalloc_heap_aligned_alloc(rpmalloc_heap_t* heap, size_t alignment, size_t size) RPMALLOC_ATTRIB_MALLOC
     RPMALLOC_ATTRIB_ALLOC_SIZE(3);
 
 //! Allocate a zero initialized memory block of at least the given size using the given heap. The returned
 //  block will have the requested alignment. Alignment must be a power of two and a multiple of sizeof(void*),
 //  and should ideally be less than memory page size.
-RPMALLOC_EXPORT RPMALLOC_ALLOCATOR void*
+RPMALLOC_ALLOCATOR void*
 rpmalloc_heap_aligned_zalloc(rpmalloc_heap_t* heap, size_t alignment, size_t size) RPMALLOC_ATTRIB_MALLOC
     RPMALLOC_ATTRIB_ALLOC_SIZE(3);
 
 //! Allocate a memory block of at least the given size using the given heap and zero initialize it.
-RPMALLOC_EXPORT RPMALLOC_ALLOCATOR void*
-rpmalloc_heap_calloc(rpmalloc_heap_t* heap, size_t num, size_t size) RPMALLOC_ATTRIB_MALLOC
+RPMALLOC_ALLOCATOR void* rpmalloc_heap_calloc(rpmalloc_heap_t* heap, size_t num, size_t size) RPMALLOC_ATTRIB_MALLOC
     RPMALLOC_ATTRIB_ALLOC_SIZE2(2, 3);
 
 //! Allocate a memory block of at least the given size using the given heap and zero initialize it. The returned
 //  block will have the requested alignment. Alignment must either be zero, or a power of two and a multiple of
 //  sizeof(void*), and should ideally be less than memory page size.
-RPMALLOC_EXPORT RPMALLOC_ALLOCATOR void*
+RPMALLOC_ALLOCATOR void*
 rpmalloc_heap_aligned_calloc(rpmalloc_heap_t* heap, size_t alignment, size_t num, size_t size) RPMALLOC_ATTRIB_MALLOC
     RPMALLOC_ATTRIB_ALLOC_SIZE2(3, 4);
 
 //! Reallocate the given block to at least the given size. The memory block MUST be allocated
 //  by the same heap given to this function.
-RPMALLOC_EXPORT RPMALLOC_ALLOCATOR void*
+RPMALLOC_ALLOCATOR void*
 rpmalloc_heap_realloc(rpmalloc_heap_t* heap, void* ptr, size_t size, unsigned int flags) RPMALLOC_ATTRIB_MALLOC
     RPMALLOC_ATTRIB_ALLOC_SIZE(3);
 
@@ -183,16 +173,16 @@ rpmalloc_heap_realloc(rpmalloc_heap_t* heap, void* ptr, size_t size, unsigned in
 //  by the same heap given to this function. The returned block will have the requested alignment.
 //  Alignment must be either zero, or a power of two and a multiple of sizeof(void*), and should ideally be
 //  less than memory page size.
-RPMALLOC_EXPORT RPMALLOC_ALLOCATOR void*
+RPMALLOC_ALLOCATOR void*
 rpmalloc_heap_aligned_realloc(rpmalloc_heap_t* heap, void* ptr, size_t alignment, size_t size, unsigned int flags)
     RPMALLOC_ATTRIB_MALLOC RPMALLOC_ATTRIB_ALLOC_SIZE(4);
 
 //! Free the given memory block from the given heap. The memory block MUST be allocated
 //  by the same heap given to this function.
-RPMALLOC_EXPORT void rpmalloc_heap_free(rpmalloc_heap_t* heap, void* ptr);
+void rpmalloc_heap_free(rpmalloc_heap_t* heap, void* ptr);
 
 //! Free all memory allocated by the heap
-RPMALLOC_EXPORT void rpmalloc_heap_free_all(rpmalloc_heap_t* heap);
+void rpmalloc_heap_free_all(rpmalloc_heap_t* heap);
 
 struct rpmalloc_heap_statistics_t
 {
@@ -205,10 +195,10 @@ struct rpmalloc_heap_statistics_t
 };
 
 //! Get heap statistics (if enabled in build)
-RPMALLOC_EXPORT struct rpmalloc_heap_statistics_t rpmalloc_heap_statistics(rpmalloc_heap_t* heap);
+struct rpmalloc_heap_statistics_t rpmalloc_heap_statistics(rpmalloc_heap_t* heap);
 
 //! Returns which heap the given pointer is allocated on
-RPMALLOC_EXPORT rpmalloc_heap_t* rpmalloc_get_heap_for_ptr(void* ptr);
+rpmalloc_heap_t* rpmalloc_get_heap_for_ptr(void* ptr);
 
 #ifdef __cplusplus
 }
