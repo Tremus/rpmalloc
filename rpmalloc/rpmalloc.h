@@ -71,81 +71,6 @@ extern "C" {
 //  a new block).
 #define RPMALLOC_GROW_OR_FAIL 2
 
-typedef struct rpmalloc_global_statistics_t {
-	//! Current amount of virtual memory mapped, all of which might not have been committed (only if
-	//! ENABLE_STATISTICS=1)
-	size_t mapped;
-	//! Peak amount of virtual memory mapped, all of which might not have been committed (only if ENABLE_STATISTICS=1)
-	size_t mapped_peak;
-	//! Running counter of total amount of memory committed (only if ENABLE_STATISTICS=1)
-	size_t committed;
-	//! Running counter of total amount of memory decommitted (only if ENABLE_STATISTICS=1)
-	size_t decommitted;
-	//! Current amount of virtual memory active and committed (only if ENABLE_STATISTICS=1)
-	size_t active;
-	//! Peak amount of virtual memory active and committed (only if ENABLE_STATISTICS=1)
-	size_t active_peak;
-	//! Current amount of memory allocated in huge block allocations, i.e blocks above the
-	//! largest size class (only if ENABLE_STATISTICS=1)
-	size_t huge_alloc;
-	//! Peak amount of memory allocated in huge block allocations, i.e blocks above the
-	//! largest size class (only if ENABLE_STATISTICS=1)
-	size_t huge_alloc_peak;
-	//! Current heap count (only if ENABLE_STATISTICS=1)
-	size_t heap_count;
-} rpmalloc_global_statistics_t;
-
-typedef struct rpmalloc_thread_statistics_t {
-	//! Current number of bytes available in thread size class caches for small and medium sizes (<32KiB)
-	size_t sizecache;
-	//! Current number of bytes available in thread span caches for small and medium sizes (<32KiB)
-	size_t spancache;
-	//! Total number of bytes transitioned from thread cache to global cache (only if ENABLE_STATISTICS=1)
-	size_t thread_to_global;
-	//! Total number of bytes transitioned from global cache to thread cache (only if ENABLE_STATISTICS=1)
-	size_t global_to_thread;
-	//! Per span count statistics (only if ENABLE_STATISTICS=1)
-	struct {
-		//! Currently used number of spans
-		size_t current;
-		//! High water mark of spans used
-		size_t peak;
-		//! Number of spans transitioned to global cache
-		size_t to_global;
-		//! Number of spans transitioned from global cache
-		size_t from_global;
-		//! Number of spans transitioned to thread cache
-		size_t to_cache;
-		//! Number of spans transitioned from thread cache
-		size_t from_cache;
-		//! Number of spans transitioned to reserved state
-		size_t to_reserved;
-		//! Number of spans transitioned from reserved state
-		size_t from_reserved;
-		//! Number of raw memory map calls (not hitting the reserve spans but resulting in actual OS mmap calls)
-		size_t map_calls;
-	} span_use[64];
-	//! Per size class statistics (only if ENABLE_STATISTICS=1)
-	struct {
-		//! Current number of allocations
-		size_t alloc_current;
-		//! Peak number of allocations
-		size_t alloc_peak;
-		//! Total number of allocations
-		size_t alloc_total;
-		//! Total number of frees
-		size_t free_total;
-		//! Number of spans transitioned to cache
-		size_t spans_to_cache;
-		//! Number of spans transitioned from cache
-		size_t spans_from_cache;
-		//! Number of spans transitioned from reserved state
-		size_t spans_from_reserved;
-		//! Number of raw memory map calls (not hitting the reserve spans but resulting in actual OS mmap calls)
-		size_t map_calls;
-	} size_use[128];
-} rpmalloc_thread_statistics_t;
-
 typedef struct rpmalloc_interface_t {
 	//! Map memory pages for the given number of bytes. The returned address MUST be aligned to the given alignment,
 	//! which will always be either 0 or the span size. The function can store an alignment offset in the offset
@@ -185,14 +110,6 @@ rpmalloc_thread_collect(void);
 //! Query if allocator is initialized for calling thread
 RPMALLOC_EXPORT int
 rpmalloc_is_thread_initialized(void);
-
-//! Get per-thread statistics
-RPMALLOC_EXPORT void
-rpmalloc_thread_statistics(rpmalloc_thread_statistics_t* stats);
-
-//! Get global statistics
-RPMALLOC_EXPORT void
-rpmalloc_global_statistics(rpmalloc_global_statistics_t* stats);
 
 //! Dump all statistics in human readable format to file (should be a FILE*)
 RPMALLOC_EXPORT void

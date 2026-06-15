@@ -2026,23 +2026,6 @@ rpmalloc_dump_statistics(void* file) {
 }
 
 void
-rpmalloc_global_statistics(rpmalloc_global_statistics_t* stats) {
-#if ENABLE_STATISTICS
-    stats->mapped = os_page_size * atomic_load_explicit(&global_statistics.page_mapped, memory_order_relaxed);
-    stats->mapped_peak = os_page_size * atomic_load_explicit(&global_statistics.page_mapped_peak, memory_order_relaxed);
-    stats->committed = os_page_size * atomic_load_explicit(&global_statistics.page_commit, memory_order_relaxed);
-    stats->decommitted = os_page_size * atomic_load_explicit(&global_statistics.page_decommit, memory_order_relaxed);
-    stats->active = os_page_size * atomic_load_explicit(&global_statistics.page_active, memory_order_relaxed);
-    stats->active_peak = os_page_size * atomic_load_explicit(&global_statistics.page_active_peak, memory_order_relaxed);
-    stats->huge_alloc = atomic_load_explicit(&global_statistics.huge_alloc, memory_order_relaxed);
-    stats->huge_alloc_peak = atomic_load_explicit(&global_statistics.huge_alloc_peak, memory_order_relaxed);
-    stats->heap_count = atomic_load_explicit(&global_statistics.heap_count, memory_order_relaxed);
-#else
-    memset(stats, 0, sizeof(rpmalloc_global_statistics_t));
-#endif
-}
-
-void
 rpmalloc_heap_release(rpmalloc_heap_t* heap) {
 	if (heap) {
 		heap_free_all(heap);
