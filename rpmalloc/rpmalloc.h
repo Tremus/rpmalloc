@@ -164,67 +164,7 @@ typedef struct rpmalloc_interface_t {
 	//! function, you must also set a memory_map function or else the default implementation will be used for both. This
 	//! function must be thread safe, it can be called by multiple threads simultaneously.
 	void (*memory_unmap)(void* address, size_t offset, size_t mapped_size);
-	//! Called when a call to map memory pages fails (out of memory). If this callback is not set or returns zero the
-	//! library will return a null pointer in the allocation call. If this callback returns non-zero the map call will
-	//! be retried. The argument passed is the number of bytes that was requested in the map call. Only used if the
-	//! default system memory map function is used (memory_map callback is not set).
-	int (*map_fail_callback)(size_t size);
-	//! Called when an assert fails, if asserts are enabled. Will use the standard assert() if this is not set.
-	void (*error_callback)(const char* message);
 } rpmalloc_interface_t;
-
-typedef struct rpmalloc_config_t {
-	//! Size of memory pages. The page size MUST be a power of two. All memory mapping
-	//  requests to memory_map will be made with size set to a multiple of the page size.
-	//  Set to 0 to use the OS default page size.
-	size_t page_size;
-	//! Enable use of large/huge pages. If this flag is set to non-zero and page size is
-	//  zero, the allocator will try to enable huge pages and auto detect the configuration.
-	//  If this is set to non-zero and page_size is also non-zero, the allocator will
-	//  assume huge pages have been configured and enabled prior to initializing the
-	//  allocator.
-	//  For Windows, see https://docs.microsoft.com/en-us/windows/desktop/memory/large-page-support
-	//  For Linux, see https://www.kernel.org/doc/Documentation/vm/hugetlbpage.txt
-	int enable_huge_pages;
-	//! Enable use of transparent huge pages, advising the kernel to back large memory
-	//  mappings with huge pages without requiring a preallocated huge page pool. Unlike
-	//  enable_huge_pages this does not affect page size or accounting, and unused memory
-	//  ranges can still be decommitted. Ignored if enable_huge_pages is in effect or if
-	//  the platform has no transparent huge page support (currently implemented for
-	//  Linux and Android only). After initialization the config value reflects if
-	//  transparent huge pages are actually used.
-	int enable_thp;
-	//! Disable decommitting unused pages when allocator determines the memory pressure
-	//  is low and there is enough active pages cached. If set to 1, keep all pages committed.
-	int disable_decommit;
-	//! Allocated pages names for systems supporting it to be able to distinguish among anonymous regions.
-	const char* page_name;
-	//! Allocated huge pages names for systems supporting it to be able to distinguish among anonymous regions.
-	const char* huge_page_name;
-	//! Unmap all memory on finalize if set to 1. Normally you can let the OS unmap all pages
-	//  when process exits, but if using rpmalloc in a dynamic library you might want to unmap
-	//  all pages when the dynamic library unloads to avoid process memory leaks and bloat.
-	int unmap_on_finalize;
-#if defined(__linux__) || defined(__ANDROID__)
-	///! Allows to disable the Transparent Huge Page feature on Linux on a process basis,
-	///  rather than enabling/disabling system-wise (done via /sys/kernel/mm/transparent_hugepage/enabled).
-	///  It can possibly improve performance and reduced allocation overhead in some contexts, albeit
-	///  THP is usually enabled by default.
-	int disable_thp;
-#endif
-} rpmalloc_config_t;
-
-//! Initialize allocator
-RPMALLOC_EXPORT int
-rpmalloc_initialize(rpmalloc_interface_t* memory_interface);
-
-//! Initialize allocator
-RPMALLOC_EXPORT int
-rpmalloc_initialize_config(rpmalloc_interface_t* memory_interface, rpmalloc_config_t* config);
-
-//! Get allocator configuration
-RPMALLOC_EXPORT const rpmalloc_config_t*
-rpmalloc_config(void);
 
 //! Finalize allocator
 RPMALLOC_EXPORT void
@@ -327,12 +267,12 @@ rpmalloc_linker_reference(void);
 //! Heap type
 typedef struct heap_t rpmalloc_heap_t;
 
-//! Acquire a new heap. Allocates memory for a new heap using the given memory interface and config.
+//! Allocates memory for a new heap using the given memory interface and config.
 //  If memory_interface is null, uses the default OS memory interface. If config is null, uses defaults.
 //  Heap API is implemented with the strict assumption that only one single
 //  thread will call heap functions for a given heap at any given time, no functions are thread safe.
 RPMALLOC_EXPORT rpmalloc_heap_t*
-rpmalloc_heap_acquire(rpmalloc_interface_t* memory_interface, rpmalloc_config_t* config);
+heap_new(rpmalloc_interface_t* memory_interface);
 
 //! Destroys a heap, freeing all memory allocated by it. Safe to pass null pointer.
 RPMALLOC_EXPORT void

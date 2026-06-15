@@ -144,10 +144,6 @@ madvise(caddr_t, size_t, int);
 //! Enable unmapping memory pages
 #define ENABLE_UNMAP 1
 #endif
-#ifndef ENABLE_DECOMMIT
-//! Enable decommitting memory pages
-#define ENABLE_DECOMMIT 1
-#endif
 #ifndef ENABLE_DYNAMIC_LINK
 //! Enable building as dynamic library
 #define ENABLE_DYNAMIC_LINK 0
@@ -503,7 +499,6 @@ struct heap_t {
 	uint32_t offset;
 	//! Memory map size
 	size_t mapped_size;
-	rpmalloc_config_t config;
 	rpmalloc_interface_t memory_interface_storage;
 	rpmalloc_interface_t* memory_interface;
 #if RPMALLOC_HEAP_STATISTICS
@@ -521,9 +516,7 @@ _Static_assert(sizeof(heap_t) <= 4096, "Invalid heap size");
 ///
 //////
 
-static int os_disable_decommit;
-static const char* os_page_name;
-static const char* os_huge_page_name;
+static int os_disable_decommit = 0;
 
 //! Size classes
 #define SCLASS(n) \
@@ -560,11 +553,11 @@ static const uint32_t global_page_free_retain[5] = {4, 2, 1, 1, 0};
 
 //! OS huge page support
 static int os_huge_pages = 0;
+#if MADV_HUGEPAGE
 //! OS transparent huge page support (advise mappings to be huge page backed without
 //! requiring a preallocated huge page pool, currently Linux/Android only)
 static int os_thp = 0;
-//! Shift for the huge page size (log2 of huge page size when huge pages are enabled)
-static size_t os_huge_page_shift = 0;
+#endif
 //! OS memory map granularity
 static size_t os_map_granularity = 0;
 //! OS memory page size
@@ -641,21 +634,6 @@ get_page_aligned_size(size_t size, size_t page_size) {
 ///
 //////
 
-static void
-os_set_page_name(void* address, size_t size) {
-#if defined(__linux__) || defined(__ANDROID__)
-	const char* name = os_huge_pages ? os_huge_page_name : os_page_name;
-	if ((address == MAP_FAILED) || !name)
-		return;
-	// If the kernel does not support CONFIG_ANON_VMA_NAME or if the call fails
-	// (e.g. invalid name) it is a no-op basically.
-	(void)prctl(PR_SET_VMA, PR_SET_VMA_ANON_NAME, (uintptr_t)address, size, (uintptr_t)name);
-#else
-	(void)sizeof(size);
-	(void)sizeof(address);
-#endif
-}
-
 static void*
 os_mmap(size_t size, size_t alignment, size_t* offset, size_t* mapped_size) {
 	size_t map_size = size + alignment;
@@ -663,13 +641,9 @@ os_mmap(size_t size, size_t alignment, size_t* offset, size_t* mapped_size) {
 	// Ok to MEM_COMMIT - according to MSDN, "actual physical pages are not allocated unless/until the virtual addresses
 	// are actually accessed". But if we enable decommit it's better to not immediately commit and instead commit per
 	// page to avoid saturating the OS commit limit
-#if ENABLE_DECOMMIT
 	DWORD do_commit = 0;
 	if (os_disable_decommit)
 	    do_commit = MEM_COMMIT;
-#else
-	DWORD do_commit = MEM_COMMIT;
-#endif
 	const DWORD base_flags = MEM_RESERVE | do_commit;
 	const DWORD large_flag = (os_huge_pages ? MEM_LARGE_PAGES : 0);
 	void* ptr = 0;
@@ -708,12 +682,6 @@ os_mmap(size_t size, size_t alignment, size_t* offset, size_t* mapped_size) {
 	int huge_flags = 0;
 	if (os_huge_pages) {
 		huge_flags = MAP_HUGETLB;
-#if defined(MAP_HUGE_SHIFT)
-		// Explicitly request the detected huge page size, the system default huge
-		// page size can be a different (unusable) size like 1GiB
-		if (os_huge_page_shift)
-			huge_flags |= (int)(os_huge_page_shift << MAP_HUGE_SHIFT);
-#endif
 	}
 	void* ptr =
 	    mmap(0, map_size, PROT_READ | PROT_WRITE | PROT_MAX(PROT_READ | PROT_WRITE), huge_flags | flags, -1, 0);
@@ -733,7 +701,6 @@ os_mmap(size_t size, size_t alignment, size_t* offset, size_t* mapped_size) {
 		(void)madvise(ptr, map_size, MADV_HUGEPAGE);
 	}
 #endif
-	os_set_page_name(ptr, map_size);
 #elif defined(MAP_ALIGNED)
 	const size_t align = (sizeof(size_t) * 8) - (size_t)(__builtin_clzl(size - 1));
 	void* ptr = mmap(0, map_size, PROT_READ | PROT_WRITE, (os_huge_pages ? MAP_ALIGNED(align) : 0) | flags, -1, 0);
@@ -792,16 +759,11 @@ os_mmap(size_t size, size_t alignment, size_t* offset, size_t* mapped_size) {
 //  commit choice os_mmap makes; the single definition spans/heaps capture at map time.
 static inline int
 os_commit_on_demand(void) {
-#if ENABLE_DECOMMIT
 	return os_disable_decommit ? 0 : 1;
-#else
-	return 0;
-#endif
 }
 
 static int
 os_mcommit(void* address, size_t size) {
-#if ENABLE_DECOMMIT
 	// Gated by callers on the per-span commit_on_demand flag; spans committed in full at
 	// map time (incl. huge/large pages, which cannot be partially committed) never reach here
 #if PLATFORM_WINDOWS
@@ -809,13 +771,13 @@ os_mcommit(void* address, size_t size) {
 		rpmalloc_assert(0, "Failed to commit virtual memory block");
 		return 1;
 	}
-#else
+#else // !PLATFORM_WINDOWS
 	/*
 	if (mprotect(address, size, PROT_READ | PROT_WRITE)) {
 		rpmalloc_assert(0, "Failed to commit virtual memory block");
 	}
 	*/
-#endif
+#endif // !PLATFORM_WINDOWS
 #if ENABLE_STATISTICS
 	size_t page_count = size / os_page_size;
 	atomic_fetch_add_explicit(&global_statistics.page_commit, page_count, memory_order_relaxed);
@@ -827,16 +789,12 @@ os_mcommit(void* address, size_t size) {
 		                                          page_active_current, memory_order_relaxed, memory_order_relaxed))
 			break;
 	}
-#endif
-#endif
-	(void)sizeof(address);
-	(void)sizeof(size);
+#endif // !ENABLE_STATISTICS
 	return 0;
 }
 
 static int
 os_mdecommit(void* address, size_t size) {
-#if ENABLE_DECOMMIT
 	// Unlike os_mcommit, honor the live flag so the Linux fallback below can stop all
 	// further decommits by setting disable_decommit mid-run
 	if (os_disable_decommit)
@@ -882,10 +840,6 @@ os_mdecommit(void* address, size_t size) {
 	size_t page_count = size / os_page_size;
 	atomic_fetch_add_explicit(&global_statistics.page_decommit, page_count, memory_order_relaxed);
 	statistics_sub_saturating(&global_statistics.page_active, page_count);
-#endif
-#else
-	(void)sizeof(address);
-	(void)sizeof(size);
 #endif
 	return 0;
 }
@@ -986,7 +940,7 @@ page_decommit_memory_pages(page_t* page) {
 	size_t extra_page_size = page_size - commit_prefix;
 	if (page->heap->memory_interface->memory_decommit(extra_page, extra_page_size) != 0)
 		return;
-#if RPMALLOC_HEAP_STATISTICS && ENABLE_DECOMMIT
+#if RPMALLOC_HEAP_STATISTICS
 	if (page->heap)
 		page->heap->stats.committed_size -= extra_page_size;
 #endif
@@ -1003,7 +957,6 @@ page_commit_memory_pages(page_t* page) {
 	if (page->heap->memory_interface->memory_commit(extra_page, extra_page_size) != 0)
 		return 1;
 	page->is_decommitted = 0;
-#if ENABLE_DECOMMIT
 #if RPMALLOC_HEAP_STATISTICS
 	if (page->heap)
 		page->heap->stats.committed_size += extra_page_size;
@@ -1015,7 +968,6 @@ page_commit_memory_pages(page_t* page) {
 	void* first_page = pointer_offset(page, PAGE_HEADER_SIZE);
 	memset(first_page, 0, commit_prefix - PAGE_HEADER_SIZE);
 	page->is_zero = 1;
-#endif
 #endif
 	return 0;
 }
@@ -1110,10 +1062,10 @@ page_initialize_blocks(page_t* page) {
 	++page->block_initialized;
 	++page->block_used;
 
-	if ((page->page_type == PAGE_SMALL) && (page->block_size < (page->heap->config.page_size >> 1))) {
+	if ((page->page_type == PAGE_SMALL) && (page->block_size < (os_page_size >> 1))) {
 		// Link up until next memory page in free list
-		void* memory_page_start = (void*)((uintptr_t)block & ~(uintptr_t)(page->heap->config.page_size - 1));
-		void* memory_page_next = pointer_offset(memory_page_start, page->heap->config.page_size);
+		void* memory_page_start = (void*)((uintptr_t)block & ~(uintptr_t)(os_page_size - 1));
+		void* memory_page_next = pointer_offset(memory_page_start, os_page_size);
 		block_t* free_block = pointer_offset(block, page->block_size);
 		block_t* first_block = free_block;
 		block_t* last_block = free_block;
@@ -1186,7 +1138,6 @@ span_allocate_page(span_t* span) {
 	heap_t* heap = span->heap;
 	page_t* page = pointer_offset(span, span->page_size * span->page_initialized);
 
-#if ENABLE_DECOMMIT
 	// Reserve-only spans commit later pages on demand; fully committed spans are already
 	// committed from the map and must not be committed per page
 	if (span->page_initialized && span->page.commit_on_demand) {
@@ -1196,7 +1147,6 @@ span_allocate_page(span_t* span) {
 		heap->stats.committed_size += span->page_size;
 #endif
 	}
-#endif
 	++span->page_initialized;
 
 	page->page_type = span->page_type;
@@ -1367,11 +1317,7 @@ span_deallocate_block(span_t* span, page_t* page, void* block) {
 #if RPMALLOC_HEAP_STATISTICS
 		if (span->heap) {
 			span->heap->stats.mapped_size -= span->mapped_size;
-#if ENABLE_DECOMMIT
 			span->heap->stats.committed_size -= span->page_count * span->page_size;
-#else
-			span->heap->stats.committed_size -= span->mapped_size;
-#endif
 		}
 #endif
 #if HUGE_CACHE_SLOT_COUNT
@@ -1446,7 +1392,7 @@ block_usable_size(block_t* block) {
 //////
 
 static heap_t*
-heap_allocate_new(rpmalloc_interface_t* iface, rpmalloc_config_t* config) {
+heap_new(rpmalloc_interface_t* iface) {
 	// Build effective interface
 	rpmalloc_interface_t effective_iface;
 	memset(&effective_iface, 0, sizeof(effective_iface));
@@ -1483,46 +1429,31 @@ heap_allocate_new(rpmalloc_interface_t* iface, rpmalloc_config_t* config) {
 #endif
 	}
 
-	// Build effective config
-	rpmalloc_config_t effective_config;
-	memset(&effective_config, 0, sizeof(effective_config));
-	if (config)
-		effective_config = *config;
-	if (!effective_config.page_size || effective_config.page_size < os_page_size)
-		effective_config.page_size = os_page_size;
-
-	os_disable_decommit = effective_config.disable_decommit;
-	os_page_name = effective_config.page_name;
-	os_huge_page_name = effective_config.huge_page_name;
-
 	// Configure decommit thresholds
 	const uint32_t page_free_overflow_default[4] = {16, 8, 4, 2};
 	const uint32_t builtin_page_size[4] = {SMALL_PAGE_SIZE, MEDIUM_SMALL_PAGE_SIZE, MEDIUM_LARGE_PAGE_SIZE,
 	                                       LARGE_PAGE_SIZE};
 	for (unsigned int itype = 0; itype < 4; ++itype) {
-		int page_can_decommit = !effective_config.disable_decommit && ((size_t)builtin_page_size[itype] > effective_config.page_size);
+		int page_can_decommit = ((size_t)builtin_page_size[itype] > os_page_size);
 		global_page_free_overflow[itype] = page_can_decommit ? page_free_overflow_default[itype] : 0xFFFFFFFFU;
 	}
 
-	size_t heap_size = get_page_aligned_size(sizeof(heap_t), effective_config.page_size);
+	size_t heap_size = get_page_aligned_size(sizeof(heap_t), os_page_size);
 	size_t offset = 0;
 	size_t mapped_size = 0;
 	void* block = effective_iface.memory_map(heap_size, 0, &offset, &mapped_size);
 	if (!block)
 		return 0;
-#if ENABLE_DECOMMIT
 	if (os_commit_on_demand() && (effective_iface.memory_commit(block, heap_size) != 0)) {
 		effective_iface.memory_unmap(block, offset, mapped_size);
 		return 0;
 	}
-#endif
 	heap_t* heap = (heap_t*)block;
 	memset(heap, 0, sizeof(heap_t));
 	heap->offset = (uint32_t)offset;
 	heap->mapped_size = mapped_size;
 	heap->memory_interface_storage = effective_iface;
 	heap->memory_interface = &heap->memory_interface_storage;
-	heap->config = effective_config;
 #if ENABLE_STATISTICS
 	atomic_fetch_add_explicit(&global_statistics.heap_count, 1, memory_order_relaxed);
 #endif
@@ -1616,25 +1547,19 @@ heap_get_span(heap_t* heap, page_type_t page_type) {
 		// Commit the first page for reserve-only spans (fully committed spans commit nothing
 		// here); record the commit model on the span only after its header is committed
 		int commit_on_demand = os_commit_on_demand();
-#if ENABLE_DECOMMIT
 		if (commit_on_demand) {
 			if (heap->memory_interface->memory_commit(span, page_size) != 0) {
 				heap->memory_interface->memory_unmap(span, offset, mapped_size);
 				return 0;
 			}
 		}
-#endif
 		span->page.commit_on_demand = (uint32_t)commit_on_demand;
 		uint32_t commit_prefix_shift = 0;
 		while (((size_t)1 << commit_prefix_shift) < os_page_size)
 			++commit_prefix_shift;
 		span->page.commit_prefix_shift = commit_prefix_shift;
 #if RPMALLOC_HEAP_STATISTICS
-#if ENABLE_DECOMMIT
 		heap->stats.committed_size += page_size;
-#else
-		heap->stats.committed_size += mapped_size;
-#endif
 #endif
 		span->heap = heap;
 		span->page_type = page_type;
@@ -1711,7 +1636,7 @@ heap_allocate_block_small_to_large(heap_t* heap, uint32_t size_class, unsigned i
 //! Generic allocation path from heap pages, spans or new mapping
 static NOINLINE RPMALLOC_ALLOCATOR void*
 heap_allocate_block_huge(heap_t* heap, size_t size, unsigned int zero) {
-	size_t alloc_size = get_page_aligned_size(size + SPAN_HEADER_SIZE, heap->config.page_size);
+	size_t alloc_size = get_page_aligned_size(size + SPAN_HEADER_SIZE, os_page_size);
 	size_t offset = 0;
 	size_t mapped_size = 0;
 	void* block = 0;
@@ -1725,20 +1650,14 @@ heap_allocate_block_huge(heap_t* heap, size_t size, unsigned int zero) {
 		block = heap->memory_interface->memory_map(alloc_size, SPAN_SIZE, &offset, &mapped_size);
 	if (block) {
 		span_t* span = block;
-#if ENABLE_DECOMMIT
 		if (!from_cache && os_commit_on_demand() &&
 		    (heap->memory_interface->memory_commit(span, alloc_size) != 0)) {
 			heap->memory_interface->memory_unmap(block, offset, mapped_size);
 			return 0;
 		}
-#endif
 #if RPMALLOC_HEAP_STATISTICS
 		heap->stats.mapped_size += mapped_size;
-#if ENABLE_DECOMMIT
 		heap->stats.committed_size += alloc_size;
-#else
-		heap->stats.committed_size += mapped_size;
-#endif
 #endif
 		span->heap = heap;
 		span->page_type = PAGE_HUGE;
@@ -1747,8 +1666,8 @@ heap_allocate_block_huge(heap_t* heap, size_t size, unsigned int zero) {
 		// mapping carries no stale value
 		span->page.commit_on_demand = 0;
 		if (!from_cache) {
-			span->page_size = (uint32_t)heap->config.page_size;
-			span->page_count = (uint32_t)(alloc_size / heap->config.page_size);
+			span->page_size = (uint32_t)os_page_size;
+			span->page_count = (uint32_t)(alloc_size / os_page_size);
 			span->offset = (uint32_t)offset;
 			span->mapped_size = mapped_size;
 		}
@@ -2064,160 +1983,6 @@ rpmalloc_usable_size(void* ptr) {
 ///
 //////
 
-extern int
-rpmalloc_initialize_config(rpmalloc_interface_t* memory_interface, rpmalloc_config_t* config) {
-	(void)memory_interface; (void)config;
-	return 0;
-}
-
-extern int
-rpmalloc_initialize(rpmalloc_interface_t* memory_interface) {
-	(void)memory_interface;
-#if 0
-
-#if PLATFORM_WINDOWS
-	os_page_size = system_info.dwPageSize;
-#else
-	os_page_size = os_map_granularity;
-#endif
-	os_huge_pages = 0;
-	os_thp = 0;
-	os_huge_page_shift = 0;
-	if (global_config.enable_huge_pages) {
-#if PLATFORM_WINDOWS
-		HANDLE token = 0;
-#if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_APP | WINAPI_PARTITION_SYSTEM)
-		size_t large_page_minimum = GetLargePageMinimum();
-#else
-		size_t large_page_minimum = 2 * 1024 * 1024;
-#endif
-		if (large_page_minimum)
-			OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &token);
-		if (token) {
-			LUID luid;
-			if (LookupPrivilegeValue(0, SE_LOCK_MEMORY_NAME, &luid)) {
-				TOKEN_PRIVILEGES token_privileges;
-				memset(&token_privileges, 0, sizeof(token_privileges));
-				token_privileges.PrivilegeCount = 1;
-				token_privileges.Privileges[0].Luid = luid;
-				token_privileges.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
-				if (AdjustTokenPrivileges(token, FALSE, &token_privileges, 0, 0, 0)) {
-					if (GetLastError() == ERROR_SUCCESS)
-						os_huge_pages = 1;
-				}
-			}
-			CloseHandle(token);
-		}
-		// Disable huge pages if the system large page size is not a power of two that fits the builtin geometry
-		if (os_huge_pages && ((large_page_minimum & (large_page_minimum - 1)) || (large_page_minimum > LARGE_PAGE_SIZE)))
-			os_huge_pages = 0;
-		if (os_huge_pages) {
-			if (large_page_minimum > os_page_size)
-				os_page_size = large_page_minimum;
-			if (large_page_minimum > os_map_granularity)
-				os_map_granularity = large_page_minimum;
-		}
-#elif defined(__linux__)
-		size_t huge_page_size = 0;
-		FILE* meminfo = fopen("/proc/meminfo", "r");
-		if (meminfo) {
-			char line[128];
-			while (!huge_page_size && fgets(line, sizeof(line) - 1, meminfo)) {
-				line[sizeof(line) - 1] = 0;
-				if (strstr(line, "Hugepagesize:"))
-					huge_page_size = (size_t)strtol(line + 13, 0, 10) * 1024;
-			}
-			fclose(meminfo);
-		}
-		// Sanity check the detected default huge page size, the builtin page geometry
-		// cannot use huge pages larger than the largest builtin page size (e.g. 1GiB
-		// default huge pages). Since the huge page size is passed explicitly to mmap,
-		// a non-default 2MiB huge page pool can still be used in that case.
-		if (huge_page_size & (huge_page_size - 1))
-			huge_page_size = 0;
-		if (huge_page_size > LARGE_PAGE_SIZE)
-			huge_page_size = 2 * 1024 * 1024;
-		if (huge_page_size) {
-			os_huge_pages = 1;
-			os_page_size = huge_page_size;
-			os_map_granularity = huge_page_size;
-		}
-#elif defined(__FreeBSD__)
-		int rc;
-		size_t sz = sizeof(rc);
-
-		if (sysctlbyname("vm.pmap.pg_ps_enabled", &rc, &sz, NULL, 0) == 0 && rc == 1) {
-			os_huge_pages = 1;
-			os_page_size = 2 * 1024 * 1024;
-			os_map_granularity = os_page_size;
-		}
-#elif defined(__APPLE__)
-#if defined(__x86_64__) && !TARGET_OS_IPHONE && !TARGET_OS_SIMULATOR
-		// Superpages are only supported on x86-64, Apple silicon has no huge page support
-		os_huge_pages = 1;
-		os_page_size = 2 * 1024 * 1024;
-		os_map_granularity = os_page_size;
-#endif
-#elif defined(__NetBSD__)
-		os_huge_pages = 1;
-		os_page_size = 2 * 1024 * 1024;
-		os_map_granularity = os_page_size;
-#endif
-	}
-
-	global_config.enable_huge_pages = os_huge_pages;
-
-	if (os_huge_pages) {
-		while (((size_t)1 << os_huge_page_shift) < os_page_size)
-			++os_huge_page_shift;
-	}
-
-	if (!memory_interface || (global_config.page_size < os_page_size))
-		global_config.page_size = os_page_size;
-
-#if PLATFORM_WINDOWS
-	// Large pages on Windows must be committed when mapped and can never be decommitted
-	if (global_config.enable_huge_pages)
-		global_config.disable_decommit = 1;
-#endif
-
-#if defined(__linux__) || defined(__ANDROID__)
-	// Transparent huge pages, advise mappings to be huge page backed without requiring
-	// a preallocated huge page pool and without affecting page size or decommit
-	if (global_config.enable_thp && !os_huge_pages && !global_config.disable_thp)
-		os_thp = 1;
-	if (global_config.disable_thp)
-		(void)prctl(PR_SET_THP_DISABLE, 1, 0, 0, 0);
-#endif
-	global_config.enable_thp = os_thp;
-
-	// Decommit of free pages only applies to page types larger than the configured
-	// page size, disable the free page overflow pass for page types where it can
-	// never apply (always the case when huge pages or a large page size is in use)
-	const uint32_t page_free_overflow_default[4] = {16, 8, 4, 2};
-	const uint32_t builtin_page_size[4] = {SMALL_PAGE_SIZE, MEDIUM_SMALL_PAGE_SIZE, MEDIUM_LARGE_PAGE_SIZE,
-	                                       LARGE_PAGE_SIZE};
-	for (unsigned int itype = 0; itype < 4; ++itype) {
-		int page_can_decommit =
-		    !global_config.disable_decommit && ((size_t)builtin_page_size[itype] > global_config.page_size);
-		global_page_free_overflow[itype] = page_can_decommit ? page_free_overflow_default[itype] : 0xFFFFFFFFU;
-	}
-
-#ifdef _WIN32
-	fls_key = FlsAlloc(&rpmalloc_thread_destructor);
-#else
-	pthread_key_create(&pthread_key, rpmalloc_thread_destructor);
-#endif
-
-#endif
-	return 0;
-}
-
-extern const rpmalloc_config_t*
-rpmalloc_config(void) {
-	return 0;
-}
-
 extern void
 rpmalloc_finalize(void) {
 }
@@ -2275,13 +2040,6 @@ rpmalloc_global_statistics(rpmalloc_global_statistics_t* stats) {
 #else
     memset(stats, 0, sizeof(rpmalloc_global_statistics_t));
 #endif
-}
-
-rpmalloc_heap_t*
-rpmalloc_heap_acquire(rpmalloc_interface_t* memory_interface, rpmalloc_config_t* config) {
-	heap_t* heap = heap_allocate_new(memory_interface, config);
-	rpmalloc_assume(heap != 0);
-	return heap;
 }
 
 void
