@@ -499,8 +499,6 @@ struct heap_t {
 	uint32_t offset;
 	//! Memory map size
 	size_t mapped_size;
-	rpmalloc_interface_t memory_interface_storage;
-	rpmalloc_interface_t* memory_interface;
 #if RPMALLOC_HEAP_STATISTICS
 	struct rpmalloc_heap_statistics_t stats;
 #endif
@@ -938,7 +936,7 @@ page_decommit_memory_pages(page_t* page) {
 		return;
 	void* extra_page = pointer_offset(page, commit_prefix);
 	size_t extra_page_size = page_size - commit_prefix;
-	if (page->heap->memory_interface->memory_decommit(extra_page, extra_page_size) != 0)
+	if (os_mdecommit(extra_page, extra_page_size) != 0)
 		return;
 #if RPMALLOC_HEAP_STATISTICS
 	if (page->heap)
@@ -954,7 +952,7 @@ page_commit_memory_pages(page_t* page) {
 	size_t commit_prefix = (size_t)1 << page->commit_prefix_shift;
 	void* extra_page = pointer_offset(page, commit_prefix);
 	size_t extra_page_size = page_get_size(page) - commit_prefix;
-	if (page->heap->memory_interface->memory_commit(extra_page, extra_page_size) != 0)
+	if (os_mcommit(extra_page, extra_page_size) != 0)
 		return 1;
 	page->is_decommitted = 0;
 #if RPMALLOC_HEAP_STATISTICS
@@ -1141,7 +1139,7 @@ span_allocate_page(span_t* span) {
 	// Reserve-only spans commit later pages on demand; fully committed spans are already
 	// committed from the map and must not be committed per page
 	if (span->page_initialized && span->page.commit_on_demand) {
-		if (heap->memory_interface->memory_commit(page, span->page_size) != 0)
+		if (os_mcommit(page, span->page_size) != 0)
 			return 0;
 #if RPMALLOC_HEAP_STATISTICS
 		heap->stats.committed_size += span->page_size;
@@ -1231,7 +1229,7 @@ huge_cache_purge_aged(uint64_t now) {
 		}
 	}
 	for (uint32_t ispan = 0; ispan < purge_count; ++ispan)
-		purge[ispan]->heap->memory_interface->memory_unmap(purge[ispan], purge[ispan]->offset, purge[ispan]->mapped_size);
+		os_munmap(purge[ispan], purge[ispan]->offset, purge[ispan]->mapped_size);
 }
 
 static void
@@ -1247,7 +1245,7 @@ huge_cache_flush(void) {
 		}
 	}
 	for (uint32_t ispan = 0; ispan < purge_count; ++ispan)
-		purge[ispan]->heap->memory_interface->memory_unmap(purge[ispan], purge[ispan]->offset, purge[ispan]->mapped_size);
+		os_munmap(purge[ispan], purge[ispan]->offset, purge[ispan]->mapped_size);
 }
 
 static int
@@ -1324,7 +1322,7 @@ span_deallocate_block(span_t* span, page_t* page, void* block) {
 		if (huge_cache_push(span))
 			return;
 #endif
-		span->heap->memory_interface->memory_unmap(span, span->offset, span->mapped_size);
+		os_munmap(span, span->offset, span->mapped_size);
 		return;
 	}
 
@@ -1392,23 +1390,7 @@ block_usable_size(block_t* block) {
 //////
 
 static heap_t*
-heap_new(rpmalloc_interface_t* iface) {
-	// Build effective interface
-	rpmalloc_interface_t effective_iface;
-	memset(&effective_iface, 0, sizeof(effective_iface));
-	if (iface && iface->memory_map && iface->memory_unmap) {
-		effective_iface = *iface;
-		if (!effective_iface.memory_commit)
-			effective_iface.memory_commit = os_mcommit;
-		if (!effective_iface.memory_decommit)
-			effective_iface.memory_decommit = os_mdecommit;
-	} else {
-		effective_iface.memory_map = os_mmap;
-		effective_iface.memory_commit = os_mcommit;
-		effective_iface.memory_decommit = os_mdecommit;
-		effective_iface.memory_unmap = os_munmap;
-	}
-
+heap_new(void) {
 	// Detect OS page size once
 	if (!os_page_size) {
 #if PLATFORM_WINDOWS
@@ -1441,19 +1423,17 @@ heap_new(rpmalloc_interface_t* iface) {
 	size_t heap_size = get_page_aligned_size(sizeof(heap_t), os_page_size);
 	size_t offset = 0;
 	size_t mapped_size = 0;
-	void* block = effective_iface.memory_map(heap_size, 0, &offset, &mapped_size);
+	void* block = os_mmap(heap_size, 0, &offset, &mapped_size);
 	if (!block)
 		return 0;
-	if (os_commit_on_demand() && (effective_iface.memory_commit(block, heap_size) != 0)) {
-		effective_iface.memory_unmap(block, offset, mapped_size);
+	if (os_commit_on_demand() && (os_mcommit(block, heap_size) != 0)) {
+		os_munmap(block, offset, mapped_size);
 		return 0;
 	}
 	heap_t* heap = (heap_t*)block;
 	memset(heap, 0, sizeof(heap_t));
 	heap->offset = (uint32_t)offset;
 	heap->mapped_size = mapped_size;
-	heap->memory_interface_storage = effective_iface;
-	heap->memory_interface = &heap->memory_interface_storage;
 #if ENABLE_STATISTICS
 	atomic_fetch_add_explicit(&global_statistics.heap_count, 1, memory_order_relaxed);
 #endif
@@ -1462,7 +1442,7 @@ heap_new(rpmalloc_interface_t* iface) {
 
 static void
 heap_unmap(heap_t* heap) {
-	heap->memory_interface->memory_unmap(heap, heap->offset, heap->mapped_size);
+	os_munmap(heap, heap->offset, heap->mapped_size);
 }
 
 static void
@@ -1519,7 +1499,7 @@ heap_get_span(heap_t* heap, page_type_t page_type) {
 	// Fallback path, map more memory
 	size_t offset = 0;
 	size_t mapped_size = 0;
-	span_t* span = heap->memory_interface->memory_map(SPAN_SIZE, SPAN_SIZE, &offset, &mapped_size);
+	span_t* span = os_mmap(SPAN_SIZE, SPAN_SIZE, &offset, &mapped_size);
 #if RPMALLOC_HEAP_STATISTICS
 	heap->stats.mapped_size += mapped_size;
 #endif
@@ -1548,8 +1528,8 @@ heap_get_span(heap_t* heap, page_type_t page_type) {
 		// here); record the commit model on the span only after its header is committed
 		int commit_on_demand = os_commit_on_demand();
 		if (commit_on_demand) {
-			if (heap->memory_interface->memory_commit(span, page_size) != 0) {
-				heap->memory_interface->memory_unmap(span, offset, mapped_size);
+			if (os_mcommit(span, page_size) != 0) {
+				os_munmap(span, offset, mapped_size);
 				return 0;
 			}
 		}
@@ -1647,12 +1627,12 @@ heap_allocate_block_huge(heap_t* heap, size_t size, unsigned int zero) {
 		from_cache = 1;
 #endif
 	if (!block)
-		block = heap->memory_interface->memory_map(alloc_size, SPAN_SIZE, &offset, &mapped_size);
+		block = os_mmap(alloc_size, SPAN_SIZE, &offset, &mapped_size);
 	if (block) {
 		span_t* span = block;
 		if (!from_cache && os_commit_on_demand() &&
-		    (heap->memory_interface->memory_commit(span, alloc_size) != 0)) {
-			heap->memory_interface->memory_unmap(block, offset, mapped_size);
+		    (os_mcommit(span, alloc_size) != 0)) {
+			os_munmap(block, offset, mapped_size);
 			return 0;
 		}
 #if RPMALLOC_HEAP_STATISTICS
@@ -1868,7 +1848,7 @@ heap_free_all(heap_t* heap) {
 		span_t* span = heap->span_partial[itype];
 		while (span) {
 			span_t* span_next = span->next;
-			heap->memory_interface->memory_unmap(span, span->offset, span->mapped_size);
+			os_munmap(span, span->offset, span->mapped_size);
 			span = span_next;
 		}
 		heap->span_partial[itype] = 0;
@@ -1879,7 +1859,7 @@ heap_free_all(heap_t* heap) {
 		span_t* span = heap->span_used[itype];
 		while (span) {
 			span_t* span_next = span->next;
-			heap->memory_interface->memory_unmap(span, span->offset, span->mapped_size);
+			os_munmap(span, span->offset, span->mapped_size);
 			span = span_next;
 		}
 		heap->span_used[itype] = 0;

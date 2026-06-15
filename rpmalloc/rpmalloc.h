@@ -71,25 +71,6 @@ extern "C" {
 //  a new block).
 #define RPMALLOC_GROW_OR_FAIL 2
 
-typedef struct rpmalloc_interface_t {
-	//! Map memory pages for the given number of bytes. The returned address MUST be aligned to the given alignment,
-	//! which will always be either 0 or the span size. The function can store an alignment offset in the offset
-	//! variable in case it performs alignment and the returned pointer is offset from the actual start of the memory
-	//! region due to this alignment. This alignment offset will be passed to the memory unmap function. The mapped size
-	//! can be stored in the mapped_size variable, which will also be passed to the memory unmap function as the release
-	//! parameter once the entire mapped region is ready to be released. If you set a memory_map function, you must also
-	//! set a memory_unmap function or else the default implementation will be used for both. This function must be
-	//! thread safe, it can be called by multiple threads simultaneously.
-	void* (*memory_map)(size_t size, size_t alignment, size_t* offset, size_t* mapped_size);
-	//! Commit a range of memory pages. Return non-zero if the operation failed and the address range could not be committed.
-	int (*memory_commit)(void* address, size_t size);
-	//! Decommit a range of memory pages. Return non-zero if the operation failed and the address range could not be decommitted.
-	int (*memory_decommit)(void* address, size_t size);
-	//! Unmap the memory pages starting at address and spanning the given number of bytes. If you set a memory_unmap
-	//! function, you must also set a memory_map function or else the default implementation will be used for both. This
-	//! function must be thread safe, it can be called by multiple threads simultaneously.
-	void (*memory_unmap)(void* address, size_t offset, size_t mapped_size);
-} rpmalloc_interface_t;
 
 //! Dump all statistics in human readable format to file (should be a FILE*)
 RPMALLOC_EXPORT void
@@ -165,7 +146,7 @@ typedef struct heap_t rpmalloc_heap_t;
 //  Heap API is implemented with the strict assumption that only one single
 //  thread will call heap functions for a given heap at any given time, no functions are thread safe.
 RPMALLOC_EXPORT rpmalloc_heap_t*
-heap_new(rpmalloc_interface_t* memory_interface);
+heap_new(void);
 
 //! Destroys a heap, freeing all memory allocated by it. Safe to pass null pointer.
 RPMALLOC_EXPORT void
