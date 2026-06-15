@@ -556,19 +556,19 @@ static const size_class_t global_size_class[SIZE_CLASS_COUNT] = {
 static uint32_t global_page_free_overflow[5] = {16, 8, 4, 2, 0};
 
 //! Number of pages to retain when free page threshold overflows
-static uint32_t global_page_free_retain[5] = {4, 2, 1, 1, 0};
+static const uint32_t global_page_free_retain[5] = {4, 2, 1, 1, 0};
 
 //! OS huge page support
-static int os_huge_pages;
+static int os_huge_pages = 0;
 //! OS transparent huge page support (advise mappings to be huge page backed without
 //! requiring a preallocated huge page pool, currently Linux/Android only)
-static int os_thp;
+static int os_thp = 0;
 //! Shift for the huge page size (log2 of huge page size when huge pages are enabled)
-static size_t os_huge_page_shift;
+static size_t os_huge_page_shift = 0;
 //! OS memory map granularity
-static size_t os_map_granularity;
+static size_t os_map_granularity = 0;
 //! OS memory page size
-static size_t os_page_size;
+static size_t os_page_size = 0;
 
 ////////////
 ///
@@ -1500,8 +1500,7 @@ heap_allocate_new(rpmalloc_interface_t* iface, rpmalloc_config_t* config) {
 	const uint32_t builtin_page_size[4] = {SMALL_PAGE_SIZE, MEDIUM_SMALL_PAGE_SIZE, MEDIUM_LARGE_PAGE_SIZE,
 	                                       LARGE_PAGE_SIZE};
 	for (unsigned int itype = 0; itype < 4; ++itype) {
-		int page_can_decommit =
-		    !effective_config.disable_decommit && ((size_t)builtin_page_size[itype] > effective_config.page_size);
+		int page_can_decommit = !effective_config.disable_decommit && ((size_t)builtin_page_size[itype] > effective_config.page_size);
 		global_page_free_overflow[itype] = page_can_decommit ? page_free_overflow_default[itype] : 0xFFFFFFFFU;
 	}
 
@@ -2426,5 +2425,3 @@ rpmalloc_get_heap_for_ptr(void* ptr) {
 		return span_get_page_from_block(span, ptr)->heap;
 	return 0;
 }
-
-#include "malloc.c"
