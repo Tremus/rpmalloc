@@ -91,26 +91,6 @@ typedef struct rpmalloc_interface_t {
 	void (*memory_unmap)(void* address, size_t offset, size_t mapped_size);
 } rpmalloc_interface_t;
 
-//! Finalize allocator
-RPMALLOC_EXPORT void
-rpmalloc_finalize(void);
-
-//! Initialize allocator for calling thread
-RPMALLOC_EXPORT void
-rpmalloc_thread_initialize(void);
-
-//! Finalize allocator for calling thread
-RPMALLOC_EXPORT void
-rpmalloc_thread_finalize(void);
-
-//! Perform deferred deallocations pending for the calling thread heap
-RPMALLOC_EXPORT void
-rpmalloc_thread_collect(void);
-
-//! Query if allocator is initialized for calling thread
-RPMALLOC_EXPORT int
-rpmalloc_is_thread_initialized(void);
-
 //! Dump all statistics in human readable format to file (should be a FILE*)
 RPMALLOC_EXPORT void
 rpmalloc_dump_statistics(void* file);
@@ -176,10 +156,6 @@ rpfree(void* ptr);
 //! Query the usable size of the given memory block (from given pointer to the end of block)
 RPMALLOC_EXPORT size_t
 rpmalloc_usable_size(void* ptr);
-
-//! Dummy empty function for forcing linker symbol inclusion
-RPMALLOC_EXPORT void
-rpmalloc_linker_reference(void);
 
 //! Heap type
 typedef struct heap_t rpmalloc_heap_t;

@@ -1898,11 +1898,6 @@ heap_free_all(heap_t* heap) {
 ///
 //////
 
-int
-rpmalloc_is_thread_initialized(void) {
-	return 0;
-}
-
 extern inline RPMALLOC_ALLOCATOR void*
 rpmalloc(size_t size) {
 	(void)size;
@@ -1982,22 +1977,6 @@ rpmalloc_usable_size(void* ptr) {
 /// Initialization and finalization
 ///
 //////
-
-extern void
-rpmalloc_finalize(void) {
-}
-
-extern void
-rpmalloc_thread_initialize(void) {
-}
-
-extern void
-rpmalloc_thread_finalize(void) {
-}
-
-extern void
-rpmalloc_thread_collect(void) {
-}
 
 void
 rpmalloc_dump_statistics(void* file) {
